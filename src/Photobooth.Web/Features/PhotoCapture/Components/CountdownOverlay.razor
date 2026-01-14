@@ -1,0 +1,77 @@
+@implements IDisposable
+
+<div class="countdown-overlay">
+    <div class="countdown-content">
+        @if (_showCheese)
+        {
+            <div class="countdown-text cheese">Cheese!</div>
+        }
+        else if (_currentCount > 0)
+        {
+            <div class="countdown-number @(_animating ? "animate" : "")">
+                @_currentCount
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int CountdownSeconds { get; set; } = 5;
+
+    [Parameter]
+    public EventCallback OnCountdownComplete { get; set; }
+
+    private int _currentCount;
+    private bool _animating;
+    private bool _showCheese;
+    private Timer? _timer;
+
+    protected override void OnInitialized()
+    {
+        _currentCount = CountdownSeconds;
+        StartCountdown();
+    }
+
+    private void StartCountdown()
+    {
+        _timer = new Timer(OnTick, null, TimeSpan.FromMilliseconds(100), TimeSpan.FromSeconds(1));
+    }
+
+    private async void OnTick(object? state)
+    {
+        await InvokeAsync(async () =>
+        {
+            if (_currentCount > 1)
+            {
+                // Trigger animation
+                _animating = true;
+                StateHasChanged();
+
+                await Task.Delay(50);
+
+                _currentCount--;
+                _animating = false;
+                StateHasChanged();
+            }
+            else if (_currentCount == 1)
+            {
+                // Show "Cheese!"
+                _currentCount = 0;
+                _showCheese = true;
+                StateHasChanged();
+
+                // Wait a moment then trigger capture
+                _timer?.Dispose();
+                await Task.Delay(800);
+
+                await OnCountdownComplete.InvokeAsync();
+            }
+        });
+    }
+
+    public void Dispose()
+    {
+        _timer?.Dispose();
+    }
+}

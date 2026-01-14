@@ -1,0 +1,174 @@
+@page "/"
+@rendermode InteractiveServer
+@implements IAsyncDisposable
+@inject PhotoboothOrchestrator Orchestrator
+@inject IOptions<PhotoboothOptions> Options
+@inject IPrintService PrintService
+@inject ISnackbar Snackbar
+
+<PageTitle>Photobooth</PageTitle>
+
+<div class="photobooth-container">
+    @* Persistent live view background *@
+    @if (Options.Value.EnableLiveView)
+    {
+        <LiveViewDisplay />
+    }
+
+    @* UI overlay on top of live view *@
+    @switch (Orchestrator.CurrentState)
+    {
+        case PhotoboothState.Start:
+            <StartScreen OnTakePhoto="StartCapture"
+                         OnOpenGallery="OpenGallery" />
+            break;
+
+        case PhotoboothState.Countdown:
+            <CountdownOverlay CountdownSeconds="@Options.Value.CountdownSeconds"
+                              OnCountdownComplete="OnCountdownComplete" />
+            break;
+
+        case PhotoboothState.Capturing:
+            <ProcessingSpinner Message="Capturing..." />
+            break;
+
+        case PhotoboothState.Result:
+            <ResultScreen ImageFileName="@Orchestrator.LastCapturedImage"
+                          EnablePrint="@Options.Value.EnablePrint"
+                          EnableQr="@Options.Value.EnableQr"
+                          OnNewPhoto="StartCapture"
+                          OnHome="GoHome"
+                          OnPrint="PrintCurrent"
+                          OnShowQr="ShowQrCode"
+                          OnOpenGallery="OpenGallery" />
+            break;
+
+        case PhotoboothState.Error:
+            <div class="error-screen">
+                <MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Large" Color="Color.Error" />
+                <MudText Typo="Typo.h4" Class="mt-4">@Orchestrator.ErrorMessage</MudText>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Warning"
+                           Class="mt-6"
+                           OnClick="GoHome">
+                    Try Again
+                </MudButton>
+            </div>
+            break;
+    }
+
+    <GalleryPanel @ref="_gallery"
+                  OnPrintImage="PrintImage"
+                  OnShowQr="ShowQrForImage" />
+    <QrCodeOverlay @ref="_qrOverlay" />
+</div>
+
+@code {
+    private GalleryPanel? _gallery;
+    private QrCodeOverlay? _qrOverlay;
+    private Timer? _autoResetTimer;
+
+    protected override void OnInitialized()
+    {
+        Orchestrator.StateChanged += OnStateChanged;
+    }
+
+    private async Task StartCapture()
+    {
+        ResetAutoResetTimer();
+        await Orchestrator.StartCaptureSequenceAsync();
+    }
+
+    private async Task OnCountdownComplete()
+    {
+        await Orchestrator.OnCountdownCompleteAsync();
+
+        if (Orchestrator.CurrentState == PhotoboothState.Result)
+        {
+            StartAutoResetTimer();
+        }
+    }
+
+    private async Task GoHome()
+    {
+        StopAutoResetTimer();
+        await Orchestrator.ResetAsync();
+    }
+
+    private void OpenGallery()
+    {
+        ResetAutoResetTimer();
+        _gallery?.Open();
+    }
+
+    private void ShowQrCode()
+    {
+        ResetAutoResetTimer();
+        _qrOverlay?.Show(Orchestrator.LastCapturedImage);
+    }
+
+    private void ShowQrForImage(string fileName)
+    {
+        ResetAutoResetTimer();
+        _qrOverlay?.Show(fileName);
+    }
+
+    private async Task PrintCurrent()
+    {
+        if (string.IsNullOrEmpty(Orchestrator.LastCapturedImage))
+            return;
+
+        await PrintImage(Orchestrator.LastCapturedImage);
+    }
+
+    private async Task PrintImage(string fileName)
+    {
+        ResetAutoResetTimer();
+
+        var result = await PrintService.PrintAsync(fileName);
+
+        if (result.Success)
+        {
+            Snackbar.Add("Print job submitted!", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add($"Print failed: {result.ErrorMessage}", Severity.Error);
+        }
+    }
+
+    private void OnStateChanged(object? sender, PhotoboothState newState)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void StartAutoResetTimer()
+    {
+        StopAutoResetTimer();
+        _autoResetTimer = new Timer(async _ =>
+        {
+            await InvokeAsync(GoHome);
+        }, null, TimeSpan.FromSeconds(Options.Value.AutoResetTimeoutSeconds), Timeout.InfiniteTimeSpan);
+    }
+
+    private void StopAutoResetTimer()
+    {
+        _autoResetTimer?.Dispose();
+        _autoResetTimer = null;
+    }
+
+    private void ResetAutoResetTimer()
+    {
+        if (Orchestrator.CurrentState == PhotoboothState.Result)
+        {
+            StartAutoResetTimer();
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        Orchestrator.StateChanged -= OnStateChanged;
+        StopAutoResetTimer();
+        return ValueTask.CompletedTask;
+    }
+}

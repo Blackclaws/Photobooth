@@ -1,0 +1,79 @@
+namespace Photobooth.Web.Configuration;
+
+/// <summary>
+/// Configuration options for the photobooth application.
+/// </summary>
+public sealed class PhotoboothOptions
+{
+    public const string SectionName = "Photobooth";
+
+    /// <summary>
+    /// Event title displayed on the start screen.
+    /// </summary>
+    public string EventTitle { get; set; } = "Photobooth";
+
+    /// <summary>
+    /// Event subtitle displayed on the start screen.
+    /// </summary>
+    public string EventSubtitle { get; set; } = "Welcome!";
+
+    /// <summary>
+    /// Directory for storing data files (data.json).
+    /// </summary>
+    public string DataDirectory { get; set; } = "./data";
+
+    /// <summary>
+    /// Directory for storing full-size captured images.
+    /// </summary>
+    public string ImagesDirectory { get; set; } = "./wwwroot/images";
+
+    /// <summary>
+    /// Directory for storing thumbnail images.
+    /// </summary>
+    public string ThumbsDirectory { get; set; } = "./wwwroot/thumbs";
+
+    /// <summary>
+    /// Directory for storing RAW camera files.
+    /// </summary>
+    public string RawsDirectory { get; set; } = "./data/raws";
+
+    /// <summary>
+    /// Width of generated thumbnails in pixels.
+    /// </summary>
+    public int ThumbnailWidth { get; set; } = 500;
+
+    /// <summary>
+    /// Auto-reset timeout in seconds. Returns to start screen after inactivity.
+    /// </summary>
+    public int AutoResetTimeoutSeconds { get; set; } = 90;
+
+    /// <summary>
+    /// Number of seconds for the countdown before capture.
+    /// </summary>
+    public int CountdownSeconds { get; set; } = 5;
+
+    /// <summary>
+    /// Enable print functionality.
+    /// </summary>
+    public bool EnablePrint { get; set; } = true;
+
+    /// <summary>
+    /// Enable QR code functionality.
+    /// </summary>
+    public bool EnableQr { get; set; } = true;
+
+    /// <summary>
+    /// Enable live view streaming during countdown.
+    /// </summary>
+    public bool EnableLiveView { get; set; } = true;
+
+    /// <summary>
+    /// Show newest images first in gallery.
+    /// </summary>
+    public bool GalleryNewestFirst { get; set; } = true;
+
+    /// <summary>
+    /// Development mode - uses mock camera service.
+    /// </summary>
+    public bool DevelopmentMode { get; set; }
+}

@@ -1,0 +1,77 @@
+@inject IImageService ImageService
+
+<div class="result-screen" style="background-image: url('@ImageService.GetImageUrl(ImageFileName)')">
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Dark"
+               Class="home-button"
+               OnClick="@(() => OnHome.InvokeAsync())">
+        <MudIcon Icon="@Icons.Material.Filled.Home" />
+    </MudButton>
+
+    <div class="result-actions @(_menuVisible ? "visible" : "")">
+        <MudButtonGroup Variant="Variant.Filled" Class="action-buttons">
+            <MudButton Color="Color.Primary"
+                       OnClick="@(() => OnOpenGallery.InvokeAsync())">
+                <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
+                Gallery
+            </MudButton>
+
+            @if (EnableQr)
+            {
+                <MudButton Color="Color.Default"
+                           OnClick="@(() => OnShowQr.InvokeAsync())">
+                    <MudIcon Icon="@Icons.Material.Filled.QrCode" Class="mr-2" />
+                    QR Code
+                </MudButton>
+            }
+
+            @if (EnablePrint)
+            {
+                <MudButton Color="Color.Primary"
+                           OnClick="@(() => OnPrint.InvokeAsync())">
+                    <MudIcon Icon="@Icons.Material.Filled.Print" Class="mr-2" />
+                    Print
+                </MudButton>
+            }
+
+            <MudButton Color="Color.Warning"
+                       OnClick="@(() => OnNewPhoto.InvokeAsync())">
+                <MudIcon Icon="@Icons.Material.Filled.CameraAlt" Class="mr-2" />
+                New Photo
+            </MudButton>
+        </MudButtonGroup>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string ImageFileName { get; set; } = "";
+
+    [Parameter]
+    public bool EnablePrint { get; set; }
+
+    [Parameter]
+    public bool EnableQr { get; set; }
+
+    [Parameter]
+    public EventCallback OnNewPhoto { get; set; }
+
+    [Parameter]
+    public EventCallback OnHome { get; set; }
+
+    [Parameter]
+    public EventCallback OnPrint { get; set; }
+
+    [Parameter]
+    public EventCallback OnShowQr { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpenGallery { get; set; }
+
+    private bool _menuVisible = true;
+
+    public void ToggleMenu()
+    {
+        _menuVisible = !_menuVisible;
+    }
+}

@@ -1,0 +1,84 @@
+@inject IGalleryService GalleryService
+@inject IOptions<PhotoboothOptions> Options
+
+<MudDrawer @bind-Open="_isOpen"
+           Anchor="Anchor.Start"
+           Elevation="2"
+           Variant="DrawerVariant.Temporary"
+           Width="100vw"
+           Class="gallery-drawer">
+    <MudDrawerHeader Class="gallery-header">
+        <MudText Typo="Typo.h4">Gallery</MudText>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                       Color="Color.Inherit"
+                       OnClick="Close" />
+    </MudDrawerHeader>
+
+    <div class="gallery-content">
+        @if (_loading)
+        {
+            <div class="gallery-loading">
+                <MudProgressCircular Color="Color.Warning" Indeterminate="true" />
+            </div>
+        }
+        else if (_images.Count == 0)
+        {
+            <div class="gallery-empty">
+                <MudIcon Icon="@Icons.Material.Filled.PhotoLibrary" Size="Size.Large" />
+                <MudText Typo="Typo.h6" Class="mt-4">No photos yet</MudText>
+                <MudText Typo="Typo.body2">Take your first photo!</MudText>
+            </div>
+        }
+        else
+        {
+            <ThumbnailGrid Images="_images"
+                           OnImageClick="OpenLightbox"
+                           OnPrintClick="@((f) => OnPrintImage.InvokeAsync(f))"
+                           OnQrClick="@((f) => OnShowQr.InvokeAsync(f))"
+                           EnablePrint="@Options.Value.EnablePrint"
+                           EnableQr="@Options.Value.EnableQr" />
+        }
+    </div>
+</MudDrawer>
+
+<ImageLightbox @ref="_lightbox"
+               Images="_images"
+               OnPrint="@((f) => OnPrintImage.InvokeAsync(f))"
+               OnShowQr="@((f) => OnShowQr.InvokeAsync(f))"
+               EnablePrint="@Options.Value.EnablePrint"
+               EnableQr="@Options.Value.EnableQr" />
+
+@code {
+    [Parameter]
+    public EventCallback<string> OnPrintImage { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnShowQr { get; set; }
+
+    private bool _isOpen;
+    private bool _loading;
+    private List<ImageMetadata> _images = [];
+    private ImageLightbox? _lightbox;
+
+    public async Task Open()
+    {
+        _loading = true;
+        _isOpen = true;
+        StateHasChanged();
+
+        _images = (await GalleryService.GetAllImagesAsync(Options.Value.GalleryNewestFirst)).ToList();
+        _loading = false;
+        StateHasChanged();
+    }
+
+    public void Close()
+    {
+        _isOpen = false;
+    }
+
+    private void OpenLightbox(int index)
+    {
+        _lightbox?.Open(index);
+    }
+}

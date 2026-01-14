@@ -1,0 +1,400 @@
+/* Photobooth Application Styles */
+
+/* Base Layout */
+.photobooth-app {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #1a1a1a;
+}
+
+.photobooth-container {
+    width: 100%;
+    height: 100%;
+    position: relative;
+}
+
+/* Start Screen - Semi-transparent to show live view behind */
+.start-screen {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    position: relative;
+    z-index: 1;
+}
+
+.start-screen .gallery-button {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+}
+
+.take-photo-button {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 24px 48px !important;
+    font-size: 1.5rem !important;
+    border-radius: 16px !important;
+    box-shadow: 0 8px 32px rgba(255, 152, 0, 0.4) !important;
+    transition: transform 0.2s, box-shadow 0.2s !important;
+}
+
+.take-photo-button:hover {
+    transform: translateX(-50%) scale(1.05);
+    box-shadow: 0 12px 40px rgba(255, 152, 0, 0.6) !important;
+}
+
+.take-photo-button .button-text {
+    font-weight: 600;
+}
+
+/* Countdown Overlay - Transparent to show live view */
+.countdown-overlay {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    position: relative;
+    overflow: hidden;
+    z-index: 1;
+}
+
+.countdown-content {
+    position: absolute;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.countdown-number {
+    font-size: 200px;
+    font-weight: 700;
+    color: #FF9800;
+    text-shadow: 0 0 60px rgba(255, 152, 0, 0.8);
+    transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+}
+
+.countdown-number.animate {
+    transform: scale(1.2);
+    opacity: 0.8;
+}
+
+.countdown-text.cheese {
+    font-size: 120px;
+    font-weight: 700;
+    color: #FF9800;
+    text-shadow: 0 0 60px rgba(255, 152, 0, 0.8);
+    animation: cheese-pulse 0.5s ease-in-out;
+}
+
+@keyframes cheese-pulse {
+    0% { transform: scale(0.8); opacity: 0; }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); opacity: 1; }
+}
+
+/* Live View - Background layer */
+.live-view-container {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 0;
+}
+
+.live-view-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.live-view-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* Processing Spinner */
+.processing-overlay {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(26, 26, 26, 0.85);
+    position: relative;
+    z-index: 1;
+}
+
+.processing-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: white;
+}
+
+/* Result Screen */
+.result-screen {
+    width: 100%;
+    height: 100%;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    position: relative;
+    z-index: 1;
+}
+
+.result-screen::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 30%);
+}
+
+.result-screen .home-button {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    z-index: 10;
+}
+
+.result-actions {
+    position: absolute;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    opacity: 1;
+    transition: opacity 0.3s, transform 0.3s;
+}
+
+.result-actions:not(.visible) {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+}
+
+.action-buttons {
+    gap: 8px;
+}
+
+/* Error Screen */
+.error-screen {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(26, 26, 26, 0.9);
+    color: white;
+    position: relative;
+    z-index: 1;
+}
+
+/* QR Code Overlay */
+.qr-overlay-content {
+    background: white;
+    border-radius: 16px;
+    padding: 32px;
+    text-align: center;
+    position: relative;
+    max-width: 90vw;
+}
+
+.qr-close-button {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+}
+
+.qr-code-image {
+    width: 300px;
+    height: 300px;
+    border-radius: 8px;
+}
+
+.qr-help-text {
+    color: rgba(0, 0, 0, 0.6);
+    max-width: 280px;
+}
+
+/* Gallery Drawer */
+.gallery-drawer {
+    background: #1a1a1a !important;
+}
+
+.gallery-header {
+    background: #2d2d2d;
+    color: white;
+    display: flex;
+    align-items: center;
+}
+
+.gallery-content {
+    padding: 16px;
+    height: calc(100vh - 64px);
+    overflow-y: auto;
+}
+
+.gallery-loading,
+.gallery-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* Thumbnail Grid */
+.thumbnail-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.thumbnail-item {
+    position: relative;
+    aspect-ratio: 4/3;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: transform 0.2s;
+}
+
+.thumbnail-item:hover {
+    transform: scale(1.02);
+}
+
+.thumbnail-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.thumbnail-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.7) 0%, transparent 50%);
+    opacity: 0;
+    transition: opacity 0.2s;
+}
+
+.thumbnail-item:hover .thumbnail-overlay {
+    opacity: 1;
+}
+
+.thumbnail-actions {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    display: flex;
+    gap: 4px;
+}
+
+.thumbnail-actions .mud-icon-button {
+    color: white !important;
+}
+
+/* Image Lightbox */
+.lightbox-container {
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.lightbox-content {
+    position: relative;
+    max-width: 95vw;
+    max-height: 95vh;
+}
+
+.lightbox-close {
+    position: absolute;
+    top: -48px;
+    right: 0;
+    color: white !important;
+    z-index: 10;
+}
+
+.lightbox-image-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+}
+
+.lightbox-image {
+    max-width: 90vw;
+    max-height: 80vh;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+.lightbox-nav {
+    position: absolute;
+    color: white !important;
+    background: rgba(0, 0, 0, 0.5) !important;
+    z-index: 10;
+}
+
+.lightbox-prev {
+    left: -60px;
+}
+
+.lightbox-next {
+    right: -60px;
+}
+
+.lightbox-actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.lightbox-counter {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.6);
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .countdown-number {
+        font-size: 120px;
+    }
+
+    .countdown-text.cheese {
+        font-size: 80px;
+    }
+
+    .take-photo-button {
+        padding: 16px 32px !important;
+        font-size: 1.2rem !important;
+    }
+
+    .thumbnail-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .qr-code-image {
+        width: 200px;
+        height: 200px;
+    }
+
+    .lightbox-nav {
+        display: none;
+    }
+}
