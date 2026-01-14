@@ -19,6 +19,7 @@ public class PhotoboothController : ControllerBase
     private readonly IImageService _imageService;
     private readonly IGalleryService _galleryService;
     private readonly IPrintService _printService;
+    private readonly IPrintQueueService _printQueueService;
     private readonly IQrCodeService _qrCodeService;
     private readonly PhotoboothOptions _options;
     private readonly ILogger<PhotoboothController> _logger;
@@ -29,6 +30,7 @@ public class PhotoboothController : ControllerBase
         IImageService imageService,
         IGalleryService galleryService,
         IPrintService printService,
+        IPrintQueueService printQueueService,
         IQrCodeService qrCodeService,
         IOptions<PhotoboothOptions> options,
         ILogger<PhotoboothController> logger)
@@ -38,6 +40,7 @@ public class PhotoboothController : ControllerBase
         _imageService = imageService;
         _galleryService = galleryService;
         _printService = printService;
+        _printQueueService = printQueueService;
         _qrCodeService = qrCodeService;
         _options = options.Value;
         _logger = logger;
@@ -143,6 +146,24 @@ public class PhotoboothController : ControllerBase
         }
 
         return Ok(PrintResponse.Failure(result.ErrorMessage ?? "Print failed"));
+    }
+
+    /// <summary>
+    /// Cancel a print job.
+    /// </summary>
+    [HttpDelete("print/queue/{trackingId}")]
+    public async Task<ActionResult> CancelPrint(string trackingId)
+    {
+        _logger.LogInformation("API: Cancel print requested for {TrackingId}", trackingId);
+
+        var success = await _printQueueService.CancelJobAsync(trackingId);
+
+        if (success)
+        {
+            return Ok();
+        }
+
+        return NotFound();
     }
 
     /// <summary>

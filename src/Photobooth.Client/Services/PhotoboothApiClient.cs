@@ -75,6 +75,19 @@ public sealed class PhotoboothApiClient
         }
     }
 
+    public async Task<bool> CancelPrintAsync(string trackingId)
+    {
+        try
+        {
+            var response = await _http.DeleteAsync($"api/print/queue/{Uri.EscapeDataString(trackingId)}");
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public async Task<string?> GetQrCodeDataUrlAsync(string? fileName = null)
     {
         try

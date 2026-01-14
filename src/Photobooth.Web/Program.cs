@@ -39,7 +39,7 @@ builder.Services.AddCors(options =>
 
 // Infrastructure services
 builder.Services.AddSingleton<IPlatformService, PlatformService>();
-builder.Services.AddSingleton<IImageRepository, JsonFileImageRepository>();
+builder.Services.AddSingleton<IImageRepository, FileSystemImageRepository>();
 
 // Camera service - select based on development mode
 builder.Services.AddSingleton<ICameraService>(sp =>
@@ -62,6 +62,10 @@ builder.Services.AddSingleton<ICameraService>(sp =>
 builder.Services.AddSingleton<MjpegLiveViewService>();
 builder.Services.AddSingleton<ILiveViewService>(sp => sp.GetRequiredService<MjpegLiveViewService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MjpegLiveViewService>());
+
+// Print queue monitoring - tracks CUPS queue state
+builder.Services.AddSingleton<IPrintQueueService, PrintQueueService>();
+builder.Services.AddHostedService<PrintQueueMonitorService>();
 
 // Feature services (scoped for API requests)
 builder.Services.AddScoped<IImageService, ImageService>();
@@ -102,6 +106,9 @@ app.MapControllers();
 
 // SignalR hub for live view
 app.MapHub<LiveViewHub>("/liveviewhub");
+
+// SignalR hub for print queue updates
+app.MapHub<PrintQueueHub>("/printqueuehub");
 
 // Image serving endpoints
 app.MapImageEndpoints();

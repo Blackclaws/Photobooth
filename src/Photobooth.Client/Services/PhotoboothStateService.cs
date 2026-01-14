@@ -24,7 +24,17 @@ public sealed class PhotoboothStateService
 
     public async Task InitializeAsync()
     {
-        Config = await _api.GetConfigAsync();
+        // Retry config load until successful
+        while (Config is null)
+        {
+            Config = await _api.GetConfigAsync();
+
+            if (Config is null)
+            {
+                await Task.Delay(2000);
+            }
+        }
+
         NotifyStateChanged();
     }
 

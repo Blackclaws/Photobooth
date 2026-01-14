@@ -1,0 +1,220 @@
+@implements IDisposable
+@inject PrintQueueService PrintQueue
+@inject PhotoboothApiClient Api
+@inject ISnackbar Snackbar
+
+@if (_isVisible)
+{
+    <div class="print-queue-indicator">
+        <MudBadge Content="@_jobCount"
+                  Color="@_badgeColor"
+                  Overlap="true"
+                  Visible="@(_jobCount > 0)"
+                  Class="print-queue-badge">
+            <MudChip T="string"
+                     Icon="@Icons.Material.Filled.Print"
+                     Color="@_chipColor"
+                     OnClick="TogglePopover"
+                     Class="print-queue-chip">
+                @_statusText
+            </MudChip>
+        </MudBadge>
+
+        <MudPopover Open="@_popoverOpen"
+                    AnchorOrigin="Origin.BottomRight"
+                    TransformOrigin="Origin.TopRight"
+                    Class="print-queue-popover">
+            <MudPaper Class="pa-4" Style="min-width: 280px; max-width: 350px;">
+                <MudText Typo="Typo.h6" Class="mb-2">Print Queue</MudText>
+
+                @if (_jobs.Count == 0)
+                {
+                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                        No active print jobs
+                    </MudText>
+                }
+                else
+                {
+                    <MudList T="PrintJobInfo" Dense="true">
+                        @foreach (var job in _jobs)
+                        {
+                            <MudListItem T="PrintJobInfo">
+                                <div class="d-flex align-center justify-space-between" style="width: 100%;">
+                                    <div class="d-flex align-center gap-2">
+                                        <MudIcon Icon="@GetStatusIcon(job.Status)"
+                                                 Color="@GetStatusColor(job.Status)"
+                                                 Size="Size.Small" />
+                                        <div>
+                                            <MudText Typo="Typo.body2">@GetShortFileName(job.FileName)</MudText>
+                                            <MudText Typo="Typo.caption" Color="Color.Secondary">
+                                                @job.StatusMessage
+                                            </MudText>
+                                        </div>
+                                    </div>
+                                    @if (CanCancel(job.Status))
+                                    {
+                                        <MudTooltip Text="Cancel print job">
+                                            <MudIconButton Icon="@Icons.Material.Filled.Cancel"
+                                                           Size="Size.Small"
+                                                           Color="Color.Error"
+                                                           OnClick="() => CancelJob(job.TrackingId)"
+                                                           Disabled="@_cancellingIds.Contains(job.TrackingId)" />
+                                        </MudTooltip>
+                                    }
+                                </div>
+                            </MudListItem>
+                        }
+                    </MudList>
+                }
+            </MudPaper>
+        </MudPopover>
+    </div>
+}
+
+@code {
+    private bool _popoverOpen;
+    private List<PrintJobInfo> _jobs = [];
+    private HashSet<string> _cancellingIds = [];
+    private bool _isVisible;
+    private int _jobCount;
+    private string _statusText = "Idle";
+    private Color _badgeColor = Color.Default;
+    private Color _chipColor = Color.Default;
+
+    protected override async Task OnInitializedAsync()
+    {
+        PrintQueue.QueueChanged += OnQueueChanged;
+        PrintQueue.JobUpdated += OnJobUpdated;
+
+        await PrintQueue.ConnectAsync();
+        UpdateState();
+    }
+
+    private void OnQueueChanged()
+    {
+        InvokeAsync(() =>
+        {
+            UpdateState();
+            StateHasChanged();
+        });
+    }
+
+    private void OnJobUpdated(PrintQueueUpdate update)
+    {
+        InvokeAsync(() =>
+        {
+            // Show toast notifications for significant events
+            switch (update.Type)
+            {
+                case PrintQueueUpdateType.Added:
+                    Snackbar.Add($"Print job queued: {GetShortFileName(update.Job.FileName)}", Severity.Info);
+                    break;
+
+                case PrintQueueUpdateType.Removed when update.Job.Status == PrintJobStatus.Completed:
+                    Snackbar.Add($"Print complete: {GetShortFileName(update.Job.FileName)}", Severity.Success);
+                    break;
+
+                case PrintQueueUpdateType.Removed when update.Job.Status == PrintJobStatus.Failed:
+                    Snackbar.Add($"Print failed: {GetShortFileName(update.Job.FileName)}", Severity.Error);
+                    break;
+            }
+        });
+    }
+
+    private void UpdateState()
+    {
+        _jobs = PrintQueue.ActiveJobs.ToList();
+        _jobCount = _jobs.Count;
+        _isVisible = _jobCount > 0 || _popoverOpen;
+
+        if (_jobs.Any(j => j.Status == PrintJobStatus.Printing))
+        {
+            _statusText = "Printing...";
+            _chipColor = Color.Warning;
+            _badgeColor = Color.Warning;
+        }
+        else if (_jobs.Any(j => j.Status == PrintJobStatus.Queued))
+        {
+            _statusText = "In Queue";
+            _chipColor = Color.Info;
+            _badgeColor = Color.Info;
+        }
+        else if (_jobs.Any(j => j.Status == PrintJobStatus.Submitted))
+        {
+            _statusText = "Submitting";
+            _chipColor = Color.Default;
+            _badgeColor = Color.Default;
+        }
+        else
+        {
+            _statusText = "Idle";
+            _chipColor = Color.Default;
+            _badgeColor = Color.Default;
+        }
+    }
+
+    private void TogglePopover()
+    {
+        _popoverOpen = !_popoverOpen;
+        if (_popoverOpen)
+        {
+            _isVisible = true;
+        }
+    }
+
+    private static string GetShortFileName(string fileName)
+    {
+        if (fileName.Length <= 20) return fileName;
+        return fileName[..8] + "..." + fileName[^8..];
+    }
+
+    private static string GetStatusIcon(PrintJobStatus status) => status switch
+    {
+        PrintJobStatus.Submitted => Icons.Material.Filled.Schedule,
+        PrintJobStatus.Queued => Icons.Material.Filled.Queue,
+        PrintJobStatus.Printing => Icons.Material.Filled.Print,
+        PrintJobStatus.Completed => Icons.Material.Filled.CheckCircle,
+        PrintJobStatus.Failed => Icons.Material.Filled.Error,
+        _ => Icons.Material.Filled.Help
+    };
+
+    private static Color GetStatusColor(PrintJobStatus status) => status switch
+    {
+        PrintJobStatus.Submitted => Color.Default,
+        PrintJobStatus.Queued => Color.Info,
+        PrintJobStatus.Printing => Color.Warning,
+        PrintJobStatus.Completed => Color.Success,
+        PrintJobStatus.Failed => Color.Error,
+        _ => Color.Default
+    };
+
+    private static bool CanCancel(PrintJobStatus status) =>
+        status is PrintJobStatus.Submitted or PrintJobStatus.Queued or PrintJobStatus.Printing;
+
+    private async Task CancelJob(string trackingId)
+    {
+        _cancellingIds.Add(trackingId);
+        StateHasChanged();
+
+        var success = await Api.CancelPrintAsync(trackingId);
+
+        _cancellingIds.Remove(trackingId);
+
+        if (success)
+        {
+            Snackbar.Add("Print job cancelled", Severity.Warning);
+        }
+        else
+        {
+            Snackbar.Add("Failed to cancel print job", Severity.Error);
+        }
+
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        PrintQueue.QueueChanged -= OnQueueChanged;
+        PrintQueue.JobUpdated -= OnJobUpdated;
+    }
+}

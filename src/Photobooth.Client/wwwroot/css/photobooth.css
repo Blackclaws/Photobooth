@@ -181,7 +181,17 @@
 }
 
 .action-buttons {
-    gap: 8px;
+    gap: 12px;
+}
+
+.action-buttons .mud-button {
+    padding: 16px 28px;
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.action-buttons .mud-icon-root {
+    font-size: 1.4rem;
 }
 
 /* Error Screen */
@@ -370,6 +380,32 @@
     font-size: 14px;
 }
 
+/* Print Queue Indicator */
+.print-queue-indicator {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    z-index: 1000;
+}
+
+.print-queue-chip {
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.print-queue-chip:hover {
+    transform: scale(1.05);
+}
+
+.print-queue-popover {
+    z-index: 1001;
+}
+
+/* Adjust print queue position when result screen home button is visible */
+.result-screen ~ .print-queue-indicator {
+    top: 80px;
+}
+
 /* Responsive */
 @media (max-width: 768px) {
     .countdown-number {
@@ -396,5 +432,10 @@
 
     .lightbox-nav {
         display: none;
+    }
+
+    .print-queue-indicator {
+        top: 10px;
+        right: 10px;
     }
 }

@@ -26,5 +26,6 @@ builder.Services.AddScoped(sp => new HttpClient
 // App services
 builder.Services.AddScoped<PhotoboothApiClient>();
 builder.Services.AddScoped<PhotoboothStateService>();
+builder.Services.AddScoped<PrintQueueService>();
 
 await builder.Build().RunAsync();

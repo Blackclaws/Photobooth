@@ -30,6 +30,7 @@
     private string? _currentFrame;
     private string? _errorMessage;
     private ConnectionState _connectionState = ConnectionState.Connecting;
+    private bool _disposed;
 
     private enum ConnectionState { Connecting, Connected, Error }
 
@@ -37,54 +38,108 @@
     {
         if (firstRender)
         {
-            await StartStreamingAsync();
+            await StartConnectionAsync();
         }
     }
 
-    private async Task StartStreamingAsync()
+    private async Task StartConnectionAsync()
     {
+        if (_disposed) return;
+
         _cts = new CancellationTokenSource();
+        _connectionState = ConnectionState.Connecting;
+        _errorMessage = null;
+        await InvokeAsync(StateHasChanged);
 
         try
         {
             _hubConnection = new HubConnectionBuilder()
                 .WithUrl(Navigation.ToAbsoluteUri("/liveviewhub"))
-                .WithAutomaticReconnect(new[] { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10) })
+                .WithAutomaticReconnect(new InfiniteRetryPolicy())
                 .Build();
 
-            _hubConnection.Closed += async (error) =>
-            {
-                _connectionState = ConnectionState.Error;
-                _errorMessage = "Connection lost. Reconnecting...";
-                _currentFrame = null;
-                await InvokeAsync(StateHasChanged);
-            };
-
-            _hubConnection.Reconnecting += async (error) =>
-            {
-                _connectionState = ConnectionState.Connecting;
-                _errorMessage = null;
-                await InvokeAsync(StateHasChanged);
-            };
-
-            _hubConnection.Reconnected += async (connectionId) =>
-            {
-                _connectionState = ConnectionState.Connected;
-                _errorMessage = null;
-                await InvokeAsync(StateHasChanged);
-                _ = StreamFramesAsync();
-            };
+            _hubConnection.Closed += OnConnectionClosed;
+            _hubConnection.Reconnecting += OnReconnecting;
+            _hubConnection.Reconnected += OnReconnected;
 
             await _hubConnection.StartAsync(_cts.Token);
             _connectionState = ConnectionState.Connected;
 
             await StreamFramesAsync();
         }
-        catch (Exception ex)
+        catch (OperationCanceledException)
+        {
+            // Disposed during connection
+        }
+        catch
         {
             _connectionState = ConnectionState.Error;
-            _errorMessage = "Failed to connect";
+            _errorMessage = "Connection failed. Retrying...";
             await InvokeAsync(StateHasChanged);
+
+            // Retry connection after delay
+            _ = RetryConnectionAsync();
+        }
+    }
+
+    private async Task OnConnectionClosed(Exception? error)
+    {
+        if (_disposed) return;
+
+        _connectionState = ConnectionState.Error;
+        _errorMessage = "Connection lost. Reconnecting...";
+        _currentFrame = null;
+        await InvokeAsync(StateHasChanged);
+
+        // Auto-reconnect should handle this, but if it gives up, retry manually
+        _ = RetryConnectionAsync();
+    }
+
+    private async Task OnReconnecting(Exception? error)
+    {
+        _connectionState = ConnectionState.Connecting;
+        _errorMessage = null;
+        _currentFrame = null;
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task OnReconnected(string? connectionId)
+    {
+        _connectionState = ConnectionState.Connected;
+        _errorMessage = null;
+        await InvokeAsync(StateHasChanged);
+        _ = StreamFramesAsync();
+    }
+
+    private async Task RetryConnectionAsync()
+    {
+        if (_disposed) return;
+
+        // Wait before retry
+        try
+        {
+            await Task.Delay(4000, _cts?.Token ?? CancellationToken.None);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (_disposed) return;
+
+        // Only retry if still disconnected
+        if (_hubConnection?.State == HubConnectionState.Disconnected)
+        {
+            // Dispose old connection and start fresh
+            if (_hubConnection is not null)
+            {
+                _hubConnection.Closed -= OnConnectionClosed;
+                _hubConnection.Reconnecting -= OnReconnecting;
+                _hubConnection.Reconnected -= OnReconnected;
+                try { await _hubConnection.DisposeAsync(); } catch { }
+            }
+
+            await StartConnectionAsync();
         }
     }
 
@@ -101,7 +156,7 @@
                 await InvokeAsync(StateHasChanged);
             }
 
-            // Stream ended
+            // Stream ended normally
             _currentFrame = null;
             _errorMessage = "Waiting for camera...";
             await InvokeAsync(StateHasChanged);
@@ -110,7 +165,7 @@
         {
             // Expected on dispose
         }
-        catch (Exception)
+        catch
         {
             _currentFrame = null;
             _errorMessage = "Camera not available";
@@ -120,17 +175,36 @@
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         _cts?.Cancel();
 
         if (_hubConnection is not null)
         {
-            try
-            {
-                await _hubConnection.DisposeAsync();
-            }
-            catch { }
+            _hubConnection.Closed -= OnConnectionClosed;
+            _hubConnection.Reconnecting -= OnReconnecting;
+            _hubConnection.Reconnected -= OnReconnected;
+            try { await _hubConnection.DisposeAsync(); } catch { }
         }
 
         _cts?.Dispose();
+    }
+
+    /// <summary>
+    /// Retry policy that keeps trying indefinitely with exponential backoff (max 4s).
+    /// </summary>
+    private sealed class InfiniteRetryPolicy : IRetryPolicy
+    {
+        public TimeSpan? NextRetryDelay(RetryContext retryContext)
+        {
+            // Exponential backoff: 0s, 1s, 2s, then 4s forever
+            var delay = retryContext.PreviousRetryCount switch
+            {
+                0 => TimeSpan.Zero,
+                1 => TimeSpan.FromSeconds(1),
+                2 => TimeSpan.FromSeconds(2),
+                _ => TimeSpan.FromSeconds(4)
+            };
+            return delay;
+        }
     }
 }
