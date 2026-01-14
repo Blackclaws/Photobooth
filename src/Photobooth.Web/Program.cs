@@ -93,7 +93,7 @@ app.UseCors();
 
 // Serve Blazor WASM files and static assets
 app.UseBlazorFrameworkFiles();
-app.MapStaticAssets();
+app.UseStaticFiles();
 
 app.UseRouting();
 
