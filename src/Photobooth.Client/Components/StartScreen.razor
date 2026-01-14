@@ -1,0 +1,27 @@
+<div class="start-screen">
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               Class="gallery-button"
+               OnClick="@(() => OnOpenGallery.InvokeAsync())">
+        <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
+        Gallery
+    </MudButton>
+
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Warning"
+               Size="Size.Large"
+               Class="take-photo-button"
+               OnClick="@(() => OnTakePhoto.InvokeAsync())">
+        <MudIcon Icon="@Icons.Material.Filled.CameraAlt" Class="mr-3" />
+        <span class="button-text">Take Photo!</span>
+    </MudButton>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback OnTakePhoto { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpenGallery { get; set; }
+}

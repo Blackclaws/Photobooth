@@ -1,0 +1,92 @@
+@implements IDisposable
+
+<div class="result-screen" style="background-image: url('@ImageUrl');">
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Default"
+               Class="home-button"
+               OnClick="@(() => OnHome.InvokeAsync())">
+        <MudIcon Icon="@Icons.Material.Filled.Home" />
+    </MudButton>
+
+    <div class="result-actions @(_actionsVisible ? "visible" : "")">
+        <MudButtonGroup Class="action-buttons" OverrideStyles="false">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       OnClick="@(() => OnOpenGallery.InvokeAsync())">
+                <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
+                Gallery
+            </MudButton>
+
+            @if (EnableQr)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Secondary"
+                           OnClick="@(() => OnShowQr.InvokeAsync())">
+                    <MudIcon Icon="@Icons.Material.Filled.QrCode" Class="mr-2" />
+                    QR Code
+                </MudButton>
+            }
+
+            @if (EnablePrint)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Tertiary"
+                           OnClick="@(() => OnPrint.InvokeAsync())">
+                    <MudIcon Icon="@Icons.Material.Filled.Print" Class="mr-2" />
+                    Print
+                </MudButton>
+            }
+
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Warning"
+                       OnClick="@(() => OnNewPhoto.InvokeAsync())">
+                <MudIcon Icon="@Icons.Material.Filled.CameraAlt" Class="mr-2" />
+                New Photo
+            </MudButton>
+        </MudButtonGroup>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public string? ImageUrl { get; set; }
+
+    [Parameter]
+    public bool EnablePrint { get; set; }
+
+    [Parameter]
+    public bool EnableQr { get; set; }
+
+    [Parameter]
+    public EventCallback OnNewPhoto { get; set; }
+
+    [Parameter]
+    public EventCallback OnHome { get; set; }
+
+    [Parameter]
+    public EventCallback OnPrint { get; set; }
+
+    [Parameter]
+    public EventCallback OnShowQr { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpenGallery { get; set; }
+
+    private bool _actionsVisible;
+    private Timer? _showTimer;
+
+    protected override void OnInitialized()
+    {
+        // Delay showing actions for a smooth transition
+        _showTimer = new Timer(_ =>
+        {
+            _actionsVisible = true;
+            InvokeAsync(StateHasChanged);
+        }, null, 500, Timeout.Infinite);
+    }
+
+    public void Dispose()
+    {
+        _showTimer?.Dispose();
+    }
+}

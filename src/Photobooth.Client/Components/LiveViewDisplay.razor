@@ -1,0 +1,136 @@
+@implements IAsyncDisposable
+@inject NavigationManager Navigation
+
+<div class="live-view-container">
+    @if (!string.IsNullOrEmpty(_currentFrame))
+    {
+        <img src="@_currentFrame" alt="Live preview" class="live-view-image" />
+    }
+    else if (_connectionState == ConnectionState.Error)
+    {
+        <div class="live-view-placeholder">
+            <MudIcon Icon="@Icons.Material.Filled.VideocamOff" Size="Size.Large" Color="Color.Warning" />
+            <MudText Typo="Typo.body2" Class="mt-2">@_errorMessage</MudText>
+        </div>
+    }
+    else
+    {
+        <div class="live-view-placeholder">
+            <MudProgressCircular Color="Color.Warning" Size="Size.Medium" Indeterminate="true" />
+            <MudText Typo="Typo.body2" Class="mt-2">
+                @(_connectionState == ConnectionState.Connecting ? "Connecting to camera..." : "Waiting for camera...")
+            </MudText>
+        </div>
+    }
+</div>
+
+@code {
+    private HubConnection? _hubConnection;
+    private CancellationTokenSource? _cts;
+    private string? _currentFrame;
+    private string? _errorMessage;
+    private ConnectionState _connectionState = ConnectionState.Connecting;
+
+    private enum ConnectionState { Connecting, Connected, Error }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await StartStreamingAsync();
+        }
+    }
+
+    private async Task StartStreamingAsync()
+    {
+        _cts = new CancellationTokenSource();
+
+        try
+        {
+            _hubConnection = new HubConnectionBuilder()
+                .WithUrl(Navigation.ToAbsoluteUri("/liveviewhub"))
+                .WithAutomaticReconnect(new[] { TimeSpan.Zero, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(10) })
+                .Build();
+
+            _hubConnection.Closed += async (error) =>
+            {
+                _connectionState = ConnectionState.Error;
+                _errorMessage = "Connection lost. Reconnecting...";
+                _currentFrame = null;
+                await InvokeAsync(StateHasChanged);
+            };
+
+            _hubConnection.Reconnecting += async (error) =>
+            {
+                _connectionState = ConnectionState.Connecting;
+                _errorMessage = null;
+                await InvokeAsync(StateHasChanged);
+            };
+
+            _hubConnection.Reconnected += async (connectionId) =>
+            {
+                _connectionState = ConnectionState.Connected;
+                _errorMessage = null;
+                await InvokeAsync(StateHasChanged);
+                _ = StreamFramesAsync();
+            };
+
+            await _hubConnection.StartAsync(_cts.Token);
+            _connectionState = ConnectionState.Connected;
+
+            await StreamFramesAsync();
+        }
+        catch (Exception ex)
+        {
+            _connectionState = ConnectionState.Error;
+            _errorMessage = "Failed to connect";
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async Task StreamFramesAsync()
+    {
+        if (_hubConnection is null || _cts is null) return;
+
+        try
+        {
+            await foreach (var frame in _hubConnection.StreamAsync<byte[]>("StreamFrames", _cts.Token))
+            {
+                _currentFrame = $"data:image/jpeg;base64,{Convert.ToBase64String(frame)}";
+                _errorMessage = null;
+                await InvokeAsync(StateHasChanged);
+            }
+
+            // Stream ended
+            _currentFrame = null;
+            _errorMessage = "Waiting for camera...";
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (OperationCanceledException)
+        {
+            // Expected on dispose
+        }
+        catch (Exception)
+        {
+            _currentFrame = null;
+            _errorMessage = "Camera not available";
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        _cts?.Cancel();
+
+        if (_hubConnection is not null)
+        {
+            try
+            {
+                await _hubConnection.DisposeAsync();
+            }
+            catch { }
+        }
+
+        _cts?.Dispose();
+    }
+}

@@ -1,0 +1,52 @@
+@inject PhotoboothApiClient Api
+
+<MudOverlay Visible="_visible" DarkBackground="true" ZIndex="10001" OnClick="Close">
+    <div class="qr-overlay-content" @onclick:stopPropagation="true">
+        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                       Class="qr-close-button"
+                       OnClick="Close" />
+
+        <MudText Typo="Typo.h5" Class="mb-4">Scan to download</MudText>
+
+        @if (_loading)
+        {
+            <MudProgressCircular Color="Color.Primary" Size="Size.Large" Indeterminate="true" />
+        }
+        else if (!string.IsNullOrEmpty(_qrCodeDataUrl))
+        {
+            <img src="@_qrCodeDataUrl" alt="QR Code" class="qr-code-image" />
+        }
+        else
+        {
+            <MudText Color="Color.Error">Failed to generate QR code</MudText>
+        }
+
+        <MudText Typo="Typo.body2" Class="mt-4 qr-help-text">
+            Scan this QR code with your phone to access your photos
+        </MudText>
+    </div>
+</MudOverlay>
+
+@code {
+    private bool _visible;
+    private bool _loading;
+    private string? _qrCodeDataUrl;
+
+    public async Task ShowAsync(string? fileName = null)
+    {
+        _loading = true;
+        _visible = true;
+        _qrCodeDataUrl = null;
+        StateHasChanged();
+
+        _qrCodeDataUrl = await Api.GetQrCodeDataUrlAsync(fileName);
+        _loading = false;
+        StateHasChanged();
+    }
+
+    public void Close()
+    {
+        _visible = false;
+        StateHasChanged();
+    }
+}

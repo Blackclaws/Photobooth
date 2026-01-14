@@ -1,0 +1,186 @@
+@page "/"
+@implements IDisposable
+@inject PhotoboothStateService State
+@inject PhotoboothApiClient Api
+@inject ISnackbar Snackbar
+
+<PageTitle>Photobooth</PageTitle>
+
+<div class="photobooth-container">
+    @* Persistent live view background *@
+    @if (_config?.EnableLiveView == true)
+    {
+        <LiveViewDisplay />
+    }
+
+    @* UI overlay on top of live view *@
+    @switch (State.CurrentState)
+    {
+        case PhotoboothState.Start:
+            <StartScreen OnTakePhoto="StartCapture"
+                         OnOpenGallery="OpenGallery" />
+            break;
+
+        case PhotoboothState.Countdown:
+            <CountdownOverlay CountdownSeconds="@(_config?.CountdownSeconds ?? 5)"
+                              OnCountdownComplete="OnCountdownComplete" />
+            break;
+
+        case PhotoboothState.Capturing:
+            <ProcessingSpinner Message="Capturing..." />
+            break;
+
+        case PhotoboothState.Result:
+            <ResultScreen ImageUrl="@State.LastCapturedImageUrl"
+                          EnablePrint="@(_config?.EnablePrint ?? false)"
+                          EnableQr="@(_config?.EnableQr ?? false)"
+                          OnNewPhoto="StartCapture"
+                          OnHome="GoHome"
+                          OnPrint="PrintCurrent"
+                          OnShowQr="ShowQrCode"
+                          OnOpenGallery="OpenGallery" />
+            break;
+
+        case PhotoboothState.Error:
+            <div class="error-screen">
+                <MudIcon Icon="@Icons.Material.Filled.Error" Size="Size.Large" Color="Color.Error" />
+                <MudText Typo="Typo.h4" Class="mt-4">@State.ErrorMessage</MudText>
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Warning"
+                           Class="mt-6"
+                           OnClick="GoHome">
+                    Try Again
+                </MudButton>
+            </div>
+            break;
+    }
+
+    <GalleryPanel @ref="_gallery"
+                  EnablePrint="@(_config?.EnablePrint ?? false)"
+                  EnableQr="@(_config?.EnableQr ?? false)"
+                  OnPrintImage="PrintImage"
+                  OnShowQr="ShowQrForImage" />
+    <QrCodeOverlay @ref="_qrOverlay" />
+</div>
+
+@code {
+    private GalleryPanel? _gallery;
+    private QrCodeOverlay? _qrOverlay;
+    private ClientConfig? _config;
+    private Timer? _autoResetTimer;
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.StateChanged += OnStateChanged;
+        await State.InitializeAsync();
+        _config = State.Config;
+    }
+
+    private void StartCapture()
+    {
+        ResetAutoResetTimer();
+        State.StartCountdown();
+    }
+
+    private async Task OnCountdownComplete()
+    {
+        await State.CaptureAsync();
+
+        if (State.CurrentState == PhotoboothState.Result)
+        {
+            StartAutoResetTimer();
+        }
+    }
+
+    private void GoHome()
+    {
+        StopAutoResetTimer();
+        State.Reset();
+    }
+
+    private async Task OpenGallery()
+    {
+        ResetAutoResetTimer();
+        if (_gallery is not null)
+        {
+            await _gallery.OpenAsync();
+        }
+    }
+
+    private async Task ShowQrCode()
+    {
+        ResetAutoResetTimer();
+        if (_qrOverlay is not null)
+        {
+            await _qrOverlay.ShowAsync(State.LastCapturedImage);
+        }
+    }
+
+    private async Task ShowQrForImage(string fileName)
+    {
+        ResetAutoResetTimer();
+        if (_qrOverlay is not null)
+        {
+            await _qrOverlay.ShowAsync(fileName);
+        }
+    }
+
+    private async Task PrintCurrent()
+    {
+        if (string.IsNullOrEmpty(State.LastCapturedImage))
+            return;
+
+        await PrintImage(State.LastCapturedImage);
+    }
+
+    private async Task PrintImage(string fileName)
+    {
+        ResetAutoResetTimer();
+
+        var result = await Api.PrintAsync(fileName);
+
+        if (result.Success)
+        {
+            Snackbar.Add("Print job submitted!", Severity.Success);
+        }
+        else
+        {
+            Snackbar.Add($"Print failed: {result.ErrorMessage}", Severity.Error);
+        }
+    }
+
+    private void OnStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void StartAutoResetTimer()
+    {
+        StopAutoResetTimer();
+        var timeout = _config?.AutoResetTimeoutSeconds ?? 90;
+        _autoResetTimer = new Timer(_ =>
+        {
+            InvokeAsync(GoHome);
+        }, null, TimeSpan.FromSeconds(timeout), Timeout.InfiniteTimeSpan);
+    }
+
+    private void StopAutoResetTimer()
+    {
+        _autoResetTimer?.Dispose();
+        _autoResetTimer = null;
+    }
+
+    private void ResetAutoResetTimer()
+    {
+        if (State.CurrentState == PhotoboothState.Result)
+        {
+            StartAutoResetTimer();
+        }
+    }
+
+    public void Dispose()
+    {
+        State.StateChanged -= OnStateChanged;
+        StopAutoResetTimer();
+    }
+}

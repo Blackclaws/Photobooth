@@ -1,0 +1,112 @@
+@inject PhotoboothApiClient Api
+
+<MudDrawer @bind-Open="_isOpen"
+           Anchor="Anchor.Start"
+           Variant="DrawerVariant.Temporary"
+           Width="100%"
+           Class="gallery-drawer">
+    <MudAppBar Class="gallery-header" Fixed="false">
+        <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Inherit" OnClick="Close" />
+        <MudText Typo="Typo.h6" Class="ml-3">Gallery</MudText>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Inherit" OnClick="RefreshAsync" />
+    </MudAppBar>
+
+    <div class="gallery-content">
+        @if (_loading)
+        {
+            <div class="gallery-loading">
+                <MudProgressCircular Color="Color.Warning" Size="Size.Large" Indeterminate="true" />
+                <MudText Class="mt-4">Loading images...</MudText>
+            </div>
+        }
+        else if (_images.Count == 0)
+        {
+            <div class="gallery-empty">
+                <MudIcon Icon="@Icons.Material.Filled.PhotoLibrary" Size="Size.Large" Color="Color.Default" />
+                <MudText Class="mt-4">No photos yet</MudText>
+                <MudText Typo="Typo.body2">Take some photos to see them here!</MudText>
+            </div>
+        }
+        else
+        {
+            <div class="thumbnail-grid">
+                @foreach (var (image, index) in _images.Select((img, i) => (img, i)))
+                {
+                    <div class="thumbnail-item" @onclick="() => OpenLightbox(index)">
+                        <img src="@image.ThumbnailUrl" alt="@image.FileName" loading="lazy" />
+                        <div class="thumbnail-overlay">
+                            <div class="thumbnail-actions" @onclick:stopPropagation="true">
+                                @if (EnableQr)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.QrCode"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => OnShowQr.InvokeAsync(image.FileName))" />
+                                }
+                                @if (EnablePrint)
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Filled.Print"
+                                                   Size="Size.Small"
+                                                   OnClick="@(() => OnPrintImage.InvokeAsync(image.FileName))" />
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</MudDrawer>
+
+<ImageLightbox @ref="_lightbox"
+               Images="_images"
+               EnablePrint="EnablePrint"
+               EnableQr="EnableQr"
+               OnPrint="OnPrintImage"
+               OnShowQr="OnShowQr" />
+
+@code {
+    [Parameter]
+    public bool EnablePrint { get; set; }
+
+    [Parameter]
+    public bool EnableQr { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnPrintImage { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnShowQr { get; set; }
+
+    private bool _isOpen;
+    private bool _loading;
+    private List<ImageInfo> _images = new();
+    private ImageLightbox? _lightbox;
+
+    public async Task OpenAsync()
+    {
+        _isOpen = true;
+        await RefreshAsync();
+    }
+
+    public void Close()
+    {
+        _isOpen = false;
+    }
+
+    private async Task RefreshAsync()
+    {
+        _loading = true;
+        StateHasChanged();
+
+        var response = await Api.GetGalleryAsync();
+        _images = response?.Images?.ToList() ?? new();
+        _loading = false;
+        StateHasChanged();
+    }
+
+    private void OpenLightbox(int index)
+    {
+        _lightbox?.Open(index);
+    }
+}

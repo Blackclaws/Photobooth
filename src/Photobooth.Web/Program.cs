@@ -1,7 +1,5 @@
-using MudBlazor.Services;
-using Photobooth.Web.Components;
 using Photobooth.Web.Configuration;
-using Photobooth.Web.Features.PhotoCapture.Services;
+using Photobooth.Web.Features.Gallery;
 using Photobooth.Web.Features.Printing;
 using Photobooth.Web.Features.QrCode;
 using Photobooth.Web.Infrastructure.Camera;
@@ -9,7 +7,6 @@ using Photobooth.Web.Infrastructure.Images;
 using Photobooth.Web.Infrastructure.LiveView;
 using Photobooth.Web.Infrastructure.Platform;
 using Photobooth.Web.Infrastructure.Storage;
-using Photobooth.Web.Features.Gallery;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,20 +20,22 @@ builder.Services.Configure<PrintOptions>(
 builder.Services.Configure<CloudShareOptions>(
     builder.Configuration.GetSection(CloudShareOptions.SectionName));
 
-// MudBlazor
-builder.Services.AddMudServices(config =>
-{
-    config.SnackbarConfiguration.PositionClass = MudBlazor.Defaults.Classes.Position.BottomCenter;
-    config.SnackbarConfiguration.PreventDuplicates = false;
-    config.SnackbarConfiguration.VisibleStateDuration = 3000;
-});
-
-// Blazor
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+// Controllers for API
+builder.Services.AddControllers();
 
 // SignalR for live view
 builder.Services.AddSignalR();
+
+// CORS for WASM client (development)
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
 
 // Infrastructure services
 builder.Services.AddSingleton<IPlatformService, PlatformService>();
@@ -64,12 +63,11 @@ builder.Services.AddSingleton<MjpegLiveViewService>();
 builder.Services.AddSingleton<ILiveViewService>(sp => sp.GetRequiredService<MjpegLiveViewService>());
 builder.Services.AddHostedService(sp => sp.GetRequiredService<MjpegLiveViewService>());
 
-// Feature services
+// Feature services (scoped for API requests)
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IGalleryService, GalleryService>();
 builder.Services.AddScoped<IPrintService, PrintService>();
 builder.Services.AddScoped<IQrCodeService, QrCodeService>();
-builder.Services.AddScoped<PhotoboothOrchestrator>();
 
 var app = builder.Build();
 
@@ -80,30 +78,35 @@ Directory.CreateDirectory(options.ThumbsDirectory);
 Directory.CreateDirectory(options.RawsDirectory);
 Directory.CreateDirectory(options.DataDirectory);
 
-// Configure the HTTP request pipeline.
-if (!app.Environment.IsDevelopment())
+// Configure the HTTP request pipeline
+if (app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
+    app.UseWebAssemblyDebugging();
+}
+else
+{
+    app.UseExceptionHandler("/Error");
     app.UseHsts();
 }
 
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
+app.UseCors();
 
-app.UseAntiforgery();
-
-// Serve runtime-generated files (images, thumbs) from wwwroot
+// Serve Blazor WASM files
+app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 
-// Serve build-time static assets
-app.MapStaticAssets();
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
+app.UseRouting();
+
+// Map API controllers
+app.MapControllers();
 
 // SignalR hub for live view
 app.MapHub<LiveViewHub>("/liveviewhub");
 
 // Image serving endpoints
 app.MapImageEndpoints();
+
+// Fallback to index.html for SPA routing
+app.MapFallbackToFile("index.html");
 
 app.Run();
