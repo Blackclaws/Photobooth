@@ -64,25 +64,34 @@ public sealed class PhotoboothStateService
     }
 
     /// <summary>
-    /// Performs immediate capture without countdown.
-    /// Used by footpedal and other instant-capture triggers.
+    /// Called when server starts a capture (e.g., footpedal pressed).
     /// </summary>
-    public async Task InstantCaptureAsync()
+    public void OnServerCaptureStarted()
     {
-        // Ignore if already capturing
-        if (CurrentState == PhotoboothState.Capturing)
-            return;
+        // Clear any previous state
+        LastCapturedImage = null;
+        LastCapturedImageUrl = null;
+        ErrorMessage = null;
+        TransitionTo(PhotoboothState.Capturing);
+    }
 
-        // Reset to start state first if not there
-        if (CurrentState != PhotoboothState.Start)
-        {
-            LastCapturedImage = null;
-            LastCapturedImageUrl = null;
-            ErrorMessage = null;
-        }
+    /// <summary>
+    /// Called when server completes a capture.
+    /// </summary>
+    public void OnServerCaptureCompleted(CaptureResponse result)
+    {
+        LastCapturedImage = result.FileName;
+        LastCapturedImageUrl = result.ImageUrl;
+        TransitionTo(PhotoboothState.Result);
+    }
 
-        // Go directly to capturing (skip countdown)
-        await CaptureAsync();
+    /// <summary>
+    /// Called when server capture fails.
+    /// </summary>
+    public void OnServerCaptureFailed(string error)
+    {
+        ErrorMessage = error;
+        TransitionTo(PhotoboothState.Error);
     }
 
     public void Reset()

@@ -111,25 +111,39 @@ public sealed class LinuxInputService : BackgroundService, IFootpedalService
             bufferSize: InputEventSize,
             useAsync: true);
 
+        // Close stream when cancellation requested to unblock ReadAsync
+        await using var registration = ct.Register(() => stream.Close());
+
         _isConnected = true;
         _logger.LogInformation("Connected to footpedal device: {Device}", devicePath);
 
         var buffer = new byte[InputEventSize];
 
-        while (!ct.IsCancellationRequested)
+        try
         {
-            var bytesRead = await stream.ReadAsync(buffer, ct);
-
-            if (bytesRead == 0)
+            while (!ct.IsCancellationRequested)
             {
-                _logger.LogWarning("Footpedal device disconnected (EOF)");
-                break;
-            }
+                var bytesRead = await stream.ReadAsync(buffer, ct);
 
-            if (bytesRead == InputEventSize)
-            {
-                ProcessInputEvent(buffer);
+                if (bytesRead == 0)
+                {
+                    _logger.LogWarning("Footpedal device disconnected (EOF)");
+                    break;
+                }
+
+                if (bytesRead == InputEventSize)
+                {
+                    ProcessInputEvent(buffer);
+                }
             }
+        }
+        catch (ObjectDisposedException) when (ct.IsCancellationRequested)
+        {
+            // Expected when stream is closed due to cancellation
+        }
+        catch (IOException) when (ct.IsCancellationRequested)
+        {
+            // Expected when stream is closed due to cancellation
         }
     }
 

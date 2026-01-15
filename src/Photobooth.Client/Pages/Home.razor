@@ -73,7 +73,9 @@
     protected override async Task OnInitializedAsync()
     {
         State.StateChanged += OnStateChanged;
-        CaptureSignal.CaptureRequested += OnCaptureSignalReceived;
+        CaptureSignal.CaptureStarted += OnServerCaptureStarted;
+        CaptureSignal.CaptureCompleted += OnServerCaptureCompleted;
+        CaptureSignal.CaptureFailed += OnServerCaptureFailed;
 
         await State.InitializeAsync();
         _config = State.Config;
@@ -160,17 +162,29 @@
         InvokeAsync(StateHasChanged);
     }
 
-    private async Task OnCaptureSignalReceived()
+    private void OnServerCaptureStarted()
     {
-        await InvokeAsync(async () =>
+        InvokeAsync(() =>
         {
-            ResetAutoResetTimer();
-            await State.InstantCaptureAsync();
+            StopAutoResetTimer();
+            State.OnServerCaptureStarted();
+        });
+    }
 
-            if (State.CurrentState == PhotoboothState.Result)
-            {
-                StartAutoResetTimer();
-            }
+    private void OnServerCaptureCompleted(CaptureResponse result)
+    {
+        InvokeAsync(() =>
+        {
+            State.OnServerCaptureCompleted(result);
+            StartAutoResetTimer();
+        });
+    }
+
+    private void OnServerCaptureFailed(string error)
+    {
+        InvokeAsync(() =>
+        {
+            State.OnServerCaptureFailed(error);
         });
     }
 
@@ -201,7 +215,9 @@
     public async ValueTask DisposeAsync()
     {
         State.StateChanged -= OnStateChanged;
-        CaptureSignal.CaptureRequested -= OnCaptureSignalReceived;
+        CaptureSignal.CaptureStarted -= OnServerCaptureStarted;
+        CaptureSignal.CaptureCompleted -= OnServerCaptureCompleted;
+        CaptureSignal.CaptureFailed -= OnServerCaptureFailed;
         StopAutoResetTimer();
         await CaptureSignal.DisposeAsync();
     }

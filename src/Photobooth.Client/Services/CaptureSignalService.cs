@@ -1,9 +1,10 @@
 using Microsoft.AspNetCore.SignalR.Client;
+using Photobooth.Shared;
 
 namespace Photobooth.Client.Services;
 
 /// <summary>
-/// Client-side service for receiving capture triggers from the server (footpedal).
+/// Client-side service for receiving capture events from the server (footpedal).
 /// </summary>
 public sealed class CaptureSignalService : IAsyncDisposable
 {
@@ -11,9 +12,19 @@ public sealed class CaptureSignalService : IAsyncDisposable
     private readonly string _baseAddress;
 
     /// <summary>
-    /// Raised when server requests immediate capture.
+    /// Raised when server starts a capture (footpedal pressed).
     /// </summary>
-    public event Func<Task>? CaptureRequested;
+    public event Action? CaptureStarted;
+
+    /// <summary>
+    /// Raised when server completes a capture with result.
+    /// </summary>
+    public event Action<CaptureResponse>? CaptureCompleted;
+
+    /// <summary>
+    /// Raised when server capture fails.
+    /// </summary>
+    public event Action<string>? CaptureFailed;
 
     /// <summary>
     /// Whether connected to the hub.
@@ -31,22 +42,40 @@ public sealed class CaptureSignalService : IAsyncDisposable
             return;
 
         var hubUrl = _baseAddress.TrimEnd('/') + "/capturehub";
+        Console.WriteLine($"[CaptureSignal] Connecting to {hubUrl}");
 
         _hubConnection = new HubConnectionBuilder()
             .WithUrl(hubUrl)
             .WithAutomaticReconnect()
             .Build();
 
-        _hubConnection.On("TriggerCapture", OnTriggerCapture);
-
-        await _hubConnection.StartAsync();
-    }
-
-    private async Task OnTriggerCapture()
-    {
-        if (CaptureRequested is not null)
+        _hubConnection.On("CaptureStarted", () =>
         {
-            await CaptureRequested.Invoke();
+            Console.WriteLine("[CaptureSignal] Received CaptureStarted");
+            CaptureStarted?.Invoke();
+        });
+
+        _hubConnection.On<CaptureResponse>("CaptureCompleted", result =>
+        {
+            Console.WriteLine($"[CaptureSignal] Received CaptureCompleted: {result.FileName}");
+            CaptureCompleted?.Invoke(result);
+        });
+
+        _hubConnection.On<string>("CaptureFailed", error =>
+        {
+            Console.WriteLine($"[CaptureSignal] Received CaptureFailed: {error}");
+            CaptureFailed?.Invoke(error);
+        });
+
+        try
+        {
+            await _hubConnection.StartAsync();
+            Console.WriteLine("[CaptureSignal] Connected successfully");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CaptureSignal] Connection failed: {ex.Message}");
+            throw;
         }
     }
 

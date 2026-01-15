@@ -1,3 +1,5 @@
+@inject IJSRuntime JS
+
 <div class="start-screen">
     <MudButton Variant="Variant.Filled"
                Color="Color.Primary"
@@ -6,6 +8,14 @@
                OnClick="@(() => OnOpenGallery.InvokeAsync())">
         <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
         Gallery
+    </MudButton>
+
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               Style="position: absolute; bottom: 40px; left: 20px;"
+               OnClick="ToggleFullscreen">
+        <MudIcon Icon="@(_isFullscreen ? Icons.Material.Filled.FullscreenExit : Icons.Material.Filled.Fullscreen)" />
     </MudButton>
 
     <MudButton Variant="Variant.Filled"
@@ -24,4 +34,11 @@
 
     [Parameter]
     public EventCallback OnOpenGallery { get; set; }
+
+    private bool _isFullscreen;
+
+    private async Task ToggleFullscreen()
+    {
+        _isFullscreen = await JS.InvokeAsync<bool>("photobooth.toggleFullscreen");
+    }
 }

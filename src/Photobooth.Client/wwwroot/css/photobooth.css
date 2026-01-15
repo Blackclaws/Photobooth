@@ -3,7 +3,7 @@
 /* Base Layout */
 .photobooth-app {
     width: 100vw;
-    height: 100vh;
+    height: 100dvh; /* Use dynamic viewport height for mobile */
     overflow: hidden;
     background: #1a1a1a;
 }
@@ -27,6 +27,13 @@
     position: absolute;
     top: 20px;
     left: 20px;
+}
+
+.fullscreen-button {
+    position: absolute !important;
+    bottom: 40px !important;
+    left: 20px !important;
+    top: auto !important;
 }
 
 .take-photo-button {
@@ -249,7 +256,7 @@
 
 .gallery-content {
     padding: 16px;
-    height: calc(100vh - 64px);
+    height: calc(100dvh - 64px);
     overflow-y: auto;
 }
 
@@ -316,7 +323,7 @@
 /* Image Lightbox */
 .lightbox-container {
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
