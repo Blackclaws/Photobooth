@@ -1,9 +1,12 @@
 using Photobooth.Web.Configuration;
 using Photobooth.Web.Features.Gallery;
+using Photobooth.Web.Features.PhotoCapture.Services;
 using Photobooth.Web.Features.Printing;
 using Photobooth.Web.Features.QrCode;
 using Photobooth.Web.Infrastructure.Camera;
+using Photobooth.Web.Infrastructure.Capture;
 using Photobooth.Web.Infrastructure.Images;
+using Photobooth.Web.Infrastructure.Input;
 using Photobooth.Web.Infrastructure.LiveView;
 using Photobooth.Web.Infrastructure.Platform;
 using Photobooth.Web.Infrastructure.Storage;
@@ -19,6 +22,8 @@ builder.Services.Configure<PrintOptions>(
     builder.Configuration.GetSection(PrintOptions.SectionName));
 builder.Services.Configure<CloudShareOptions>(
     builder.Configuration.GetSection(CloudShareOptions.SectionName));
+builder.Services.Configure<FootpedalOptions>(
+    builder.Configuration.GetSection(FootpedalOptions.SectionName));
 
 // Controllers for API
 builder.Services.AddControllers();
@@ -67,6 +72,14 @@ builder.Services.AddHostedService(sp => sp.GetRequiredService<MjpegLiveViewServi
 builder.Services.AddSingleton<IPrintQueueService, PrintQueueService>();
 builder.Services.AddHostedService<PrintQueueMonitorService>();
 
+// Footpedal input service (Linux only)
+if (OperatingSystem.IsLinux())
+{
+    builder.Services.AddSingleton<IFootpedalService, LinuxInputService>();
+    builder.Services.AddHostedService(sp => (LinuxInputService)sp.GetRequiredService<IFootpedalService>());
+    builder.Services.AddHostedService<FootpedalCaptureService>();
+}
+
 // Feature services (scoped for API requests)
 builder.Services.AddScoped<IImageService, ImageService>();
 builder.Services.AddScoped<IGalleryService, GalleryService>();
@@ -109,6 +122,9 @@ app.MapHub<LiveViewHub>("/liveviewhub");
 
 // SignalR hub for print queue updates
 app.MapHub<PrintQueueHub>("/printqueuehub");
+
+// SignalR hub for capture triggers (footpedal)
+app.MapHub<CaptureHub>("/capturehub");
 
 // Image serving endpoints
 app.MapImageEndpoints();

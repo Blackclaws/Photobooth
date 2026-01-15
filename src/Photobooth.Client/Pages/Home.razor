@@ -1,7 +1,8 @@
 @page "/"
-@implements IDisposable
+@implements IAsyncDisposable
 @inject PhotoboothStateService State
 @inject PhotoboothApiClient Api
+@inject CaptureSignalService CaptureSignal
 @inject ISnackbar Snackbar
 
 <PageTitle>Photobooth</PageTitle>
@@ -72,8 +73,13 @@
     protected override async Task OnInitializedAsync()
     {
         State.StateChanged += OnStateChanged;
+        CaptureSignal.CaptureRequested += OnCaptureSignalReceived;
+
         await State.InitializeAsync();
         _config = State.Config;
+
+        // Connect to capture signal hub (for footpedal)
+        await CaptureSignal.ConnectAsync();
     }
 
     private void StartCapture()
@@ -154,6 +160,20 @@
         InvokeAsync(StateHasChanged);
     }
 
+    private async Task OnCaptureSignalReceived()
+    {
+        await InvokeAsync(async () =>
+        {
+            ResetAutoResetTimer();
+            await State.InstantCaptureAsync();
+
+            if (State.CurrentState == PhotoboothState.Result)
+            {
+                StartAutoResetTimer();
+            }
+        });
+    }
+
     private void StartAutoResetTimer()
     {
         StopAutoResetTimer();
@@ -178,9 +198,11 @@
         }
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         State.StateChanged -= OnStateChanged;
+        CaptureSignal.CaptureRequested -= OnCaptureSignalReceived;
         StopAutoResetTimer();
+        await CaptureSignal.DisposeAsync();
     }
 }
