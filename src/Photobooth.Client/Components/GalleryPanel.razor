@@ -7,7 +7,7 @@
            Class="gallery-drawer">
     <MudAppBar Class="gallery-header" Fixed="false">
         <MudIconButton Icon="@Icons.Material.Filled.Close" Color="Color.Inherit" OnClick="Close" />
-        <MudText Typo="Typo.h6" Class="ml-3">Gallery</MudText>
+        <MudText Typo="Typo.h6" Class="ml-3">@L["gallery.title"]</MudText>
         <MudSpacer />
         <MudIconButton Icon="@Icons.Material.Filled.Refresh" Color="Color.Inherit" OnClick="RefreshAsync" />
     </MudAppBar>
@@ -17,15 +17,15 @@
         {
             <div class="gallery-loading">
                 <MudProgressCircular Color="Color.Warning" Size="Size.Large" Indeterminate="true" />
-                <MudText Class="mt-4">Loading images...</MudText>
+                <MudText Class="mt-4">@L["gallery.loading"]</MudText>
             </div>
         }
         else if (_images.Count == 0)
         {
             <div class="gallery-empty">
                 <MudIcon Icon="@Icons.Material.Filled.PhotoLibrary" Size="Size.Large" Color="Color.Default" />
-                <MudText Class="mt-4">No photos yet</MudText>
-                <MudText Typo="Typo.body2">Take some photos to see them here!</MudText>
+                <MudText Class="mt-4">@L["gallery.noPhotos"]</MudText>
+                <MudText Typo="Typo.body2">@L["gallery.noPhotosHint"]</MudText>
             </div>
         }
         else

@@ -8,6 +8,7 @@ namespace Photobooth.Client.Services;
 public sealed class PhotoboothStateService
 {
     private readonly PhotoboothApiClient _api;
+    private readonly ILocalizationService _localization;
 
     public PhotoboothState CurrentState { get; private set; } = PhotoboothState.Start;
     public string? LastCapturedImage { get; private set; }
@@ -17,9 +18,10 @@ public sealed class PhotoboothStateService
 
     public event Action? StateChanged;
 
-    public PhotoboothStateService(PhotoboothApiClient api)
+    public PhotoboothStateService(PhotoboothApiClient api, ILocalizationService localization)
     {
         _api = api;
+        _localization = localization;
     }
 
     public async Task InitializeAsync()
@@ -34,6 +36,9 @@ public sealed class PhotoboothStateService
                 await Task.Delay(2000);
             }
         }
+
+        // Initialize localization with server-configured language
+        await _localization.InitializeAsync(Config.Language);
 
         NotifyStateChanged();
     }

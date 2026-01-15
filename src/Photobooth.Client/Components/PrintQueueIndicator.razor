@@ -25,12 +25,12 @@
                     TransformOrigin="Origin.TopRight"
                     Class="print-queue-popover">
             <MudPaper Class="pa-4" Style="min-width: 280px; max-width: 350px;">
-                <MudText Typo="Typo.h6" Class="mb-2">Print Queue</MudText>
+                <MudText Typo="Typo.h6" Class="mb-2">@L["printQueue.title"]</MudText>
 
                 @if (_jobs.Count == 0)
                 {
                     <MudText Typo="Typo.body2" Color="Color.Secondary">
-                        No active print jobs
+                        @L["printQueue.noActiveJobs"]
                     </MudText>
                 }
                 else
@@ -53,7 +53,7 @@
                                     </div>
                                     @if (CanCancel(job.Status))
                                     {
-                                        <MudTooltip Text="Cancel print job">
+                                        <MudTooltip Text="@L["printQueue.cancelJob"]">
                                             <MudIconButton Icon="@Icons.Material.Filled.Cancel"
                                                            Size="Size.Small"
                                                            Color="Color.Error"
@@ -107,15 +107,15 @@
             switch (update.Type)
             {
                 case PrintQueueUpdateType.Added:
-                    Snackbar.Add($"Print job queued: {GetShortFileName(update.Job.FileName)}", Severity.Info);
+                    Snackbar.Add(L.Format("toast.printJobQueued", GetShortFileName(update.Job.FileName)), Severity.Info);
                     break;
 
                 case PrintQueueUpdateType.Removed when update.Job.Status == PrintJobStatus.Completed:
-                    Snackbar.Add($"Print complete: {GetShortFileName(update.Job.FileName)}", Severity.Success);
+                    Snackbar.Add(L.Format("toast.printComplete", GetShortFileName(update.Job.FileName)), Severity.Success);
                     break;
 
                 case PrintQueueUpdateType.Removed when update.Job.Status == PrintJobStatus.Failed:
-                    Snackbar.Add($"Print failed: {GetShortFileName(update.Job.FileName)}", Severity.Error);
+                    Snackbar.Add(L.Format("toast.printFailed", GetShortFileName(update.Job.FileName)), Severity.Error);
                     break;
             }
         });
@@ -129,25 +129,25 @@
 
         if (_jobs.Any(j => j.Status == PrintJobStatus.Printing))
         {
-            _statusText = "Printing...";
+            _statusText = L["printQueue.statusPrinting"];
             _chipColor = Color.Warning;
             _badgeColor = Color.Warning;
         }
         else if (_jobs.Any(j => j.Status == PrintJobStatus.Queued))
         {
-            _statusText = "In Queue";
+            _statusText = L["printQueue.statusInQueue"];
             _chipColor = Color.Info;
             _badgeColor = Color.Info;
         }
         else if (_jobs.Any(j => j.Status == PrintJobStatus.Submitted))
         {
-            _statusText = "Submitting";
+            _statusText = L["printQueue.statusSubmitting"];
             _chipColor = Color.Default;
             _badgeColor = Color.Default;
         }
         else
         {
-            _statusText = "Idle";
+            _statusText = L["printQueue.statusIdle"];
             _chipColor = Color.Default;
             _badgeColor = Color.Default;
         }
@@ -202,11 +202,11 @@
 
         if (success)
         {
-            Snackbar.Add("Print job cancelled", Severity.Warning);
+            Snackbar.Add(L["toast.printJobCancelled"], Severity.Warning);
         }
         else
         {
-            Snackbar.Add("Failed to cancel print job", Severity.Error);
+            Snackbar.Add(L["toast.cancelFailed"], Severity.Error);
         }
 
         StateHasChanged();

@@ -49,4 +49,5 @@ public sealed record ClientConfig
     public required bool EnableQr { get; init; }
     public required bool EnableLiveView { get; init; }
     public required int AutoResetTimeoutSeconds { get; init; }
+    public required string Language { get; init; }
 }

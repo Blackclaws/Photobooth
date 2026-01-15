@@ -7,9 +7,21 @@
 
 <PageTitle>Photobooth</PageTitle>
 
+@if (_config is null)
+{
+    <div class="photobooth-container">
+        <div class="processing-overlay">
+            <div class="processing-content">
+                <MudProgressCircular Color="Color.Warning" Size="Size.Large" Indeterminate="true" />
+            </div>
+        </div>
+    </div>
+    return;
+}
+
 <div class="photobooth-container">
     @* Persistent live view background *@
-    @if (_config?.EnableLiveView == true)
+    @if (_config.EnableLiveView)
     {
         <LiveViewDisplay />
     }
@@ -23,18 +35,18 @@
             break;
 
         case PhotoboothState.Countdown:
-            <CountdownOverlay CountdownSeconds="@(_config?.CountdownSeconds ?? 5)"
+            <CountdownOverlay CountdownSeconds="@_config.CountdownSeconds"
                               OnCountdownComplete="OnCountdownComplete" />
             break;
 
         case PhotoboothState.Capturing:
-            <ProcessingSpinner Message="Capturing..." />
+            <ProcessingSpinner Message="@L["processing.capturing"]" />
             break;
 
         case PhotoboothState.Result:
             <ResultScreen ImageUrl="@State.LastCapturedImageUrl"
-                          EnablePrint="@(_config?.EnablePrint ?? false)"
-                          EnableQr="@(_config?.EnableQr ?? false)"
+                          EnablePrint="@_config.EnablePrint"
+                          EnableQr="@_config.EnableQr"
                           OnNewPhoto="StartCapture"
                           OnHome="GoHome"
                           OnPrint="PrintCurrent"
@@ -50,15 +62,15 @@
                            Color="Color.Warning"
                            Class="mt-6"
                            OnClick="GoHome">
-                    Try Again
+                    @L["common.tryAgain"]
                 </MudButton>
             </div>
             break;
     }
 
     <GalleryPanel @ref="_gallery"
-                  EnablePrint="@(_config?.EnablePrint ?? false)"
-                  EnableQr="@(_config?.EnableQr ?? false)"
+                  EnablePrint="@_config.EnablePrint"
+                  EnableQr="@_config.EnableQr"
                   OnPrintImage="PrintImage"
                   OnShowQr="ShowQrForImage" />
     <QrCodeOverlay @ref="_qrOverlay" />
@@ -149,11 +161,11 @@
 
         if (result.Success)
         {
-            Snackbar.Add("Print job submitted!", Severity.Success);
+            Snackbar.Add(L["toast.printJobSubmitted"], Severity.Success);
         }
         else
         {
-            Snackbar.Add($"Print failed: {result.ErrorMessage}", Severity.Error);
+            Snackbar.Add(L.Format("toast.printFailedWithError", result.ErrorMessage ?? "Unknown error"), Severity.Error);
         }
     }
 
@@ -191,7 +203,7 @@
     private void StartAutoResetTimer()
     {
         StopAutoResetTimer();
-        var timeout = _config?.AutoResetTimeoutSeconds ?? 90;
+        var timeout = _config?.AutoResetTimeoutSeconds ?? 90; // _config could be null if called before init
         _autoResetTimer = new Timer(_ =>
         {
             InvokeAsync(GoHome);

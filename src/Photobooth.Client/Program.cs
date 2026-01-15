@@ -25,6 +25,7 @@ builder.Services.AddScoped(sp => new HttpClient
 
 // App services
 builder.Services.AddScoped<PhotoboothApiClient>();
+builder.Services.AddScoped<ILocalizationService, LocalizationService>();
 builder.Services.AddScoped<PhotoboothStateService>();
 builder.Services.AddScoped<PrintQueueService>();
 builder.Services.AddScoped<CaptureSignalService>();

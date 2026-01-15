@@ -1,0 +1,47 @@
+{
+  "common": {
+    "gallery": "Galerie",
+    "qrCode": "QR-Code",
+    "print": "Drucken",
+    "newPhoto": "Neues Foto",
+    "tryAgain": "Nochmal versuchen",
+    "goHome": "Startseite"
+  },
+  "startScreen": {
+    "takePhoto": "Foto aufnehmen!"
+  },
+  "countdown": {
+    "cheese": "Cheese!"
+  },
+  "processing": {
+    "processing": "Verarbeite...",
+    "capturing": "Aufnahme..."
+  },
+  "gallery": {
+    "title": "Galerie",
+    "loading": "Bilder werden geladen...",
+    "noPhotos": "Noch keine Fotos",
+    "noPhotosHint": "Mach ein paar Fotos, um sie hier zu sehen!"
+  },
+  "printQueue": {
+    "title": "Druckwarteschlange",
+    "noActiveJobs": "Keine aktiven Druckaufträge",
+    "cancelJob": "Druckauftrag abbrechen",
+    "statusIdle": "Bereit",
+    "statusPrinting": "Druckt...",
+    "statusInQueue": "In Warteschlange",
+    "statusSubmitting": "Wird übermittelt"
+  },
+  "toast": {
+    "printJobQueued": "Druckauftrag eingereiht: {0}",
+    "printComplete": "Druck abgeschlossen: {0}",
+    "printFailed": "Druck fehlgeschlagen: {0}",
+    "printJobSubmitted": "Druckauftrag gesendet!",
+    "printFailedWithError": "Drucken fehlgeschlagen: {0}",
+    "printJobCancelled": "Druckauftrag abgebrochen",
+    "cancelFailed": "Druckauftrag konnte nicht abgebrochen werden"
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden"
+  }
+}

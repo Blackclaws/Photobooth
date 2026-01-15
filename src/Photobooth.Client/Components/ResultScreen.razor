@@ -14,7 +14,7 @@
                        Color="Color.Primary"
                        OnClick="@(() => OnOpenGallery.InvokeAsync())">
                 <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
-                Gallery
+                @L["common.gallery"]
             </MudButton>
 
             @if (EnableQr)
@@ -23,7 +23,7 @@
                            Color="Color.Secondary"
                            OnClick="@(() => OnShowQr.InvokeAsync())">
                     <MudIcon Icon="@Icons.Material.Filled.QrCode" Class="mr-2" />
-                    QR Code
+                    @L["common.qrCode"]
                 </MudButton>
             }
 
@@ -33,7 +33,7 @@
                            Color="Color.Tertiary"
                            OnClick="@(() => OnPrint.InvokeAsync())">
                     <MudIcon Icon="@Icons.Material.Filled.Print" Class="mr-2" />
-                    Print
+                    @L["common.print"]
                 </MudButton>
             }
 
@@ -41,7 +41,7 @@
                        Color="Color.Warning"
                        OnClick="@(() => OnNewPhoto.InvokeAsync())">
                 <MudIcon Icon="@Icons.Material.Filled.CameraAlt" Class="mr-2" />
-                New Photo
+                @L["common.newPhoto"]
             </MudButton>
         </MudButtonGroup>
     </div>

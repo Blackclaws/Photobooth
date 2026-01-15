@@ -1,0 +1,47 @@
+{
+  "common": {
+    "gallery": "Gallery",
+    "qrCode": "QR Code",
+    "print": "Print",
+    "newPhoto": "New Photo",
+    "tryAgain": "Try Again",
+    "goHome": "Go Home"
+  },
+  "startScreen": {
+    "takePhoto": "Take Photo!"
+  },
+  "countdown": {
+    "cheese": "Cheese!"
+  },
+  "processing": {
+    "processing": "Processing...",
+    "capturing": "Capturing..."
+  },
+  "gallery": {
+    "title": "Gallery",
+    "loading": "Loading images...",
+    "noPhotos": "No photos yet",
+    "noPhotosHint": "Take some photos to see them here!"
+  },
+  "printQueue": {
+    "title": "Print Queue",
+    "noActiveJobs": "No active print jobs",
+    "cancelJob": "Cancel print job",
+    "statusIdle": "Idle",
+    "statusPrinting": "Printing...",
+    "statusInQueue": "In Queue",
+    "statusSubmitting": "Submitting"
+  },
+  "toast": {
+    "printJobQueued": "Print job queued: {0}",
+    "printComplete": "Print complete: {0}",
+    "printFailed": "Print failed: {0}",
+    "printJobSubmitted": "Print job submitted!",
+    "printFailedWithError": "Print failed: {0}",
+    "printJobCancelled": "Print job cancelled",
+    "cancelFailed": "Failed to cancel print job"
+  },
+  "notFound": {
+    "title": "Page Not Found"
+  }
+}

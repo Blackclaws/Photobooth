@@ -60,7 +60,8 @@ public class PhotoboothController : ControllerBase
             EnablePrint = _options.EnablePrint,
             EnableQr = _options.EnableQr,
             EnableLiveView = _options.EnableLiveView,
-            AutoResetTimeoutSeconds = _options.AutoResetTimeoutSeconds
+            AutoResetTimeoutSeconds = _options.AutoResetTimeoutSeconds,
+            Language = _options.Language
         };
     }
 

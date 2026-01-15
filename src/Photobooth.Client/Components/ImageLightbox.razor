@@ -39,7 +39,7 @@
                                    Color="Color.Default"
                                    OnClick="@(() => OnShowQr.InvokeAsync(currentImage.FileName))">
                             <MudIcon Icon="@Icons.Material.Filled.QrCode" Class="mr-2" />
-                            QR Code
+                            @L["common.qrCode"]
                         </MudButton>
                     }
                     @if (EnablePrint)
@@ -48,7 +48,7 @@
                                    Color="Color.Primary"
                                    OnClick="@(() => OnPrint.InvokeAsync(currentImage.FileName))">
                             <MudIcon Icon="@Icons.Material.Filled.Print" Class="mr-2" />
-                            Print
+                            @L["common.print"]
                         </MudButton>
                     }
                 </div>

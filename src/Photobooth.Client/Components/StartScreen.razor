@@ -7,7 +7,7 @@
                Class="gallery-button"
                OnClick="@(() => OnOpenGallery.InvokeAsync())">
         <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
-        Gallery
+        @L["common.gallery"]
     </MudButton>
 
     <MudButton Variant="Variant.Filled"
@@ -24,7 +24,7 @@
                Class="take-photo-button"
                OnClick="@(() => OnTakePhoto.InvokeAsync())">
         <MudIcon Icon="@Icons.Material.Filled.CameraAlt" Class="mr-3" />
-        <span class="button-text">Take Photo!</span>
+        <span class="button-text">@L["startScreen.takePhoto"]</span>
     </MudButton>
 </div>
 

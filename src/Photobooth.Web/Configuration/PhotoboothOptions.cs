@@ -76,4 +76,9 @@ public sealed class PhotoboothOptions
     /// Development mode - uses mock camera service.
     /// </summary>
     public bool DevelopmentMode { get; set; }
+
+    /// <summary>
+    /// Language code for UI localization (e.g., "de", "en").
+    /// </summary>
+    public string Language { get; set; } = "de";
 }
