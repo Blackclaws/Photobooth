@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Photobooth.Web.Configuration;
+using Photobooth.Web.Infrastructure.Images;
 
 namespace Photobooth.Web.Features.Gallery;
 
@@ -17,6 +18,10 @@ public static class ImageEndpoints
         app.MapGet("/api/thumbs/{fileName}", ServeThumbnail)
             .WithName("GetThumbnail")
             .AllowAnonymous();
+
+        app.MapGet("/api/display/{fileName}", ServeDisplay)
+            .WithName("GetDisplay")
+            .AllowAnonymous();
     }
 
     private static IResult ServeImage(
@@ -33,6 +38,40 @@ public static class ImageEndpoints
         ILogger<Program> logger)
     {
         return ServeFile(fileName, options.Value.ThumbsDirectory, logger);
+    }
+
+    private static async Task<IResult> ServeDisplay(
+        string fileName,
+        IOptions<PhotoboothOptions> options,
+        IImageService imageService,
+        ILogger<Program> logger)
+    {
+        // Sanitize filename to prevent path traversal
+        var sanitizedName = Path.GetFileName(fileName);
+        if (string.IsNullOrEmpty(sanitizedName) || sanitizedName != fileName)
+        {
+            logger.LogWarning("Invalid filename requested: {FileName}", fileName);
+            return Results.BadRequest("Invalid filename");
+        }
+
+        var opts = options.Value;
+        var displayPath = Path.GetFullPath(Path.Combine(opts.DisplaysDirectory, sanitizedName));
+
+        // Generate on-the-fly if display image doesn't exist
+        if (!File.Exists(displayPath))
+        {
+            var sourcePath = Path.GetFullPath(Path.Combine(opts.ImagesDirectory, sanitizedName));
+            if (!File.Exists(sourcePath))
+            {
+                logger.LogDebug("Source image not found: {FilePath}", sourcePath);
+                return Results.NotFound();
+            }
+
+            logger.LogInformation("Generating display image on-the-fly for {FileName}", sanitizedName);
+            await imageService.GenerateDisplayImageAsync(sourcePath, opts.DisplayWidth);
+        }
+
+        return Results.File(File.OpenRead(displayPath), "image/jpeg", enableRangeProcessing: true);
     }
 
     private static IResult ServeFile(string fileName, string directory, ILogger logger)

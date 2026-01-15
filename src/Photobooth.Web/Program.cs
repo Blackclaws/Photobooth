@@ -92,6 +92,7 @@ var app = builder.Build();
 var options = app.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<PhotoboothOptions>>().Value;
 Directory.CreateDirectory(options.ImagesDirectory);
 Directory.CreateDirectory(options.ThumbsDirectory);
+Directory.CreateDirectory(options.DisplaysDirectory);
 Directory.CreateDirectory(options.RawsDirectory);
 Directory.CreateDirectory(options.DataDirectory);
 

@@ -17,10 +17,19 @@
                                        Class="lightbox-nav lightbox-prev"
                                        Color="Color.Inherit"
                                        OnClick="Previous"
-                                       Disabled="_currentIndex == 0" />
+                                       Disabled="_currentIndex == 0 || _isLoading" />
                     }
 
-                    <img src="@currentImage.ImageUrl" alt="@currentImage.FileName" class="lightbox-image" />
+                    @if (_isLoading)
+                    {
+                        <div class="lightbox-loading">
+                            <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+                        </div>
+                    }
+                    <img src="@currentImage.DisplayUrl"
+                         alt="@currentImage.FileName"
+                         class="lightbox-image @(_isLoading ? "lightbox-image-loading" : "")"
+                         @onload="OnImageLoaded" />
 
                     @if (Images.Count > 1)
                     {
@@ -28,7 +37,7 @@
                                        Class="lightbox-nav lightbox-next"
                                        Color="Color.Inherit"
                                        OnClick="Next"
-                                       Disabled="_currentIndex == Images.Count - 1" />
+                                       Disabled="_currentIndex == Images.Count - 1 || _isLoading" />
                     }
                 </div>
 
@@ -79,10 +88,12 @@
 
     private bool _visible;
     private int _currentIndex;
+    private bool _isLoading;
 
     public void Open(int index)
     {
         _currentIndex = Math.Clamp(index, 0, Math.Max(0, Images.Count - 1));
+        _isLoading = true;
         _visible = true;
         StateHasChanged();
     }
@@ -95,19 +106,27 @@
 
     private void Previous()
     {
-        if (_currentIndex > 0)
+        if (_currentIndex > 0 && !_isLoading)
         {
             _currentIndex--;
+            _isLoading = true;
             StateHasChanged();
         }
     }
 
     private void Next()
     {
-        if (_currentIndex < Images.Count - 1)
+        if (_currentIndex < Images.Count - 1 && !_isLoading)
         {
             _currentIndex++;
+            _isLoading = true;
             StateHasChanged();
         }
+    }
+
+    private void OnImageLoaded()
+    {
+        _isLoading = false;
+        StateHasChanged();
     }
 }

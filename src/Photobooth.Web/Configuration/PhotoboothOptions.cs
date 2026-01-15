@@ -33,6 +33,11 @@ public sealed class PhotoboothOptions
     public string ThumbsDirectory { get; set; } = "./wwwroot/thumbs";
 
     /// <summary>
+    /// Directory for storing display-size images for gallery viewing.
+    /// </summary>
+    public string DisplaysDirectory { get; set; } = "./wwwroot/display";
+
+    /// <summary>
     /// Directory for storing RAW camera files.
     /// </summary>
     public string RawsDirectory { get; set; } = "./data/raws";
@@ -41,6 +46,11 @@ public sealed class PhotoboothOptions
     /// Width of generated thumbnails in pixels.
     /// </summary>
     public int ThumbnailWidth { get; set; } = 500;
+
+    /// <summary>
+    /// Width of display images for gallery viewing in pixels.
+    /// </summary>
+    public int DisplayWidth { get; set; } = 1920;
 
     /// <summary>
     /// Auto-reset timeout in seconds. Returns to start screen after inactivity.

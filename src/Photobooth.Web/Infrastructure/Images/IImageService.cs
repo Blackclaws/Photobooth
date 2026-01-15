@@ -40,6 +40,23 @@ public interface IImageService
     string GetThumbnailUrl(string fileName);
 
     /// <summary>
+    /// Gets the URL for serving a display-size image.
+    /// </summary>
+    string GetDisplayUrl(string fileName);
+
+    /// <summary>
+    /// Generates a display-size image for gallery viewing.
+    /// </summary>
+    /// <param name="sourceImagePath">Full path to the source image.</param>
+    /// <param name="maxWidth">Maximum width of the display image.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>Path to the generated display image.</returns>
+    Task<string> GenerateDisplayImageAsync(
+        string sourceImagePath,
+        int maxWidth = 1920,
+        CancellationToken ct = default);
+
+    /// <summary>
     /// Deletes an image and its associated files.
     /// </summary>
     Task DeleteImageAsync(string fileName, CancellationToken ct = default);

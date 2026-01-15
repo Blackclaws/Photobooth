@@ -33,18 +33,48 @@ public sealed class ImageService : IImageService
 
         using var image = await Image.LoadAsync(sourceImagePath, ct);
 
-        // Calculate proportional height
-        var ratio = (double)maxWidth / image.Width;
-        var newHeight = (int)(image.Height * ratio);
-
-        image.Mutate(x => x.Resize(maxWidth, newHeight));
+        // Only resize if image is larger than target
+        if (image.Width > maxWidth)
+        {
+            var ratio = (double)maxWidth / image.Width;
+            var newHeight = (int)(image.Height * ratio);
+            image.Mutate(x => x.Resize(maxWidth, newHeight));
+        }
 
         await image.SaveAsJpegAsync(thumbPath, ct);
 
         _logger.LogInformation("Generated thumbnail: {ThumbPath} ({Width}x{Height})",
-            thumbPath, maxWidth, newHeight);
+            thumbPath, image.Width, image.Height);
 
         return thumbPath;
+    }
+
+    public async Task<string> GenerateDisplayImageAsync(
+        string sourceImagePath,
+        int maxWidth = 1920,
+        CancellationToken ct = default)
+    {
+        var fileName = Path.GetFileName(sourceImagePath);
+        var displayPath = Path.Combine(_options.DisplaysDirectory, fileName);
+
+        _logger.LogDebug("Generating display image for {Source} -> {Display}", sourceImagePath, displayPath);
+
+        using var image = await Image.LoadAsync(sourceImagePath, ct);
+
+        // Only resize if image is larger than target
+        if (image.Width > maxWidth)
+        {
+            var ratio = (double)maxWidth / image.Width;
+            var newHeight = (int)(image.Height * ratio);
+            image.Mutate(x => x.Resize(maxWidth, newHeight));
+        }
+
+        await image.SaveAsJpegAsync(displayPath, ct);
+
+        _logger.LogInformation("Generated display image: {DisplayPath} ({Width}x{Height})",
+            displayPath, image.Width, image.Height);
+
+        return displayPath;
     }
 
     public async Task<ImageMetadata> ProcessCapturedImageAsync(
@@ -79,14 +109,17 @@ public sealed class ImageService : IImageService
             _logger.LogInformation("Moved RAW to: {Path}", finalRawPath);
         }
 
-        // Generate thumbnail
-        var thumbPath = await GenerateThumbnailAsync(finalJpegPath, _options.ThumbnailWidth, ct);
+        // Generate thumbnail and display image in parallel
+        var thumbTask = GenerateThumbnailAsync(finalJpegPath, _options.ThumbnailWidth, ct);
+        var displayTask = GenerateDisplayImageAsync(finalJpegPath, _options.DisplayWidth, ct);
+
+        await Task.WhenAll(thumbTask, displayTask);
 
         return new ImageMetadata
         {
             FileName = newFileName,
             CapturedAt = DateTime.Now,
-            ThumbnailPath = thumbPath,
+            ThumbnailPath = thumbTask.Result,
             RawPath = finalRawPath
         };
     }
@@ -95,10 +128,13 @@ public sealed class ImageService : IImageService
 
     public string GetThumbnailUrl(string fileName) => $"/api/thumbs/{fileName}";
 
+    public string GetDisplayUrl(string fileName) => $"/api/display/{fileName}";
+
     public Task DeleteImageAsync(string fileName, CancellationToken ct = default)
     {
         var imagePath = Path.Combine(_options.ImagesDirectory, fileName);
         var thumbPath = Path.Combine(_options.ThumbsDirectory, fileName);
+        var displayPath = Path.Combine(_options.DisplaysDirectory, fileName);
         var rawPath = Path.Combine(_options.RawsDirectory, ImageMetadata.GetRawFileName(fileName));
 
         if (File.Exists(imagePath))
@@ -111,6 +147,12 @@ public sealed class ImageService : IImageService
         {
             File.Delete(thumbPath);
             _logger.LogDebug("Deleted thumbnail: {Path}", thumbPath);
+        }
+
+        if (File.Exists(displayPath))
+        {
+            File.Delete(displayPath);
+            _logger.LogDebug("Deleted display image: {Path}", displayPath);
         }
 
         if (File.Exists(rawPath))

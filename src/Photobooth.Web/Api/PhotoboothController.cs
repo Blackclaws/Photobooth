@@ -125,7 +125,8 @@ public class PhotoboothController : ControllerBase
             FileName = img.FileName,
             CapturedAt = img.CapturedAt,
             ImageUrl = img.ImageUrl,
-            ThumbnailUrl = img.ThumbnailUrl
+            ThumbnailUrl = img.ThumbnailUrl,
+            DisplayUrl = img.DisplayUrl
         }).ToList();
 
         return new GalleryResponse { Images = imageInfos };

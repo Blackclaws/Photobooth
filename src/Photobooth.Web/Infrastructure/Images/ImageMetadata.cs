@@ -38,6 +38,11 @@ public sealed record ImageMetadata
     public string ThumbnailUrl => $"/api/thumbs/{FileName}";
 
     /// <summary>
+    /// URL path to the display-size image for gallery viewing.
+    /// </summary>
+    public string DisplayUrl => $"/api/display/{FileName}";
+
+    /// <summary>
     /// Creates ImageMetadata from a timestamp-formatted filename.
     /// </summary>
     /// <param name="fileName">Filename in format "yyyyMMdd_HHmmss.jpg"</param>

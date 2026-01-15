@@ -9,4 +9,5 @@ public sealed record ImageInfo
     public required DateTime CapturedAt { get; init; }
     public required string ImageUrl { get; init; }
     public required string ThumbnailUrl { get; init; }
+    public required string DisplayUrl { get; init; }
 }
