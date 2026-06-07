@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Photobooth.Shared;
 using Photobooth.Web.Configuration;
+using Photobooth.Web.Features.Backgrounds;
 using Photobooth.Web.Features.Printing;
 using Photobooth.Web.Features.QrCode;
 using Photobooth.Web.Infrastructure.Camera;
@@ -21,6 +22,8 @@ public class PhotoboothController : ControllerBase
     private readonly IPrintService _printService;
     private readonly IPrintQueueService _printQueueService;
     private readonly IQrCodeService _qrCodeService;
+    private readonly IBackgroundSelectionStore _selectionStore;
+    private readonly BackgroundsAvailability _availability;
     private readonly PhotoboothOptions _options;
     private readonly ILogger<PhotoboothController> _logger;
 
@@ -32,6 +35,8 @@ public class PhotoboothController : ControllerBase
         IPrintService printService,
         IPrintQueueService printQueueService,
         IQrCodeService qrCodeService,
+        IBackgroundSelectionStore selectionStore,
+        BackgroundsAvailability availability,
         IOptions<PhotoboothOptions> options,
         ILogger<PhotoboothController> logger)
     {
@@ -42,6 +47,8 @@ public class PhotoboothController : ControllerBase
         _printService = printService;
         _printQueueService = printQueueService;
         _qrCodeService = qrCodeService;
+        _selectionStore = selectionStore;
+        _availability = availability;
         _options = options.Value;
         _logger = logger;
     }
@@ -62,7 +69,8 @@ public class PhotoboothController : ControllerBase
             EnableDelete = _options.EnableDelete,
             EnableLiveView = _options.EnableLiveView,
             AutoResetTimeoutSeconds = _options.AutoResetTimeoutSeconds,
-            Language = _options.Language
+            Language = _options.Language,
+            EnableBackgrounds = _options.EnableBackgrounds && _availability.Enabled
         };
     }
 
@@ -121,13 +129,20 @@ public class PhotoboothController : ControllerBase
     {
         var images = await _galleryService.GetAllImagesAsync();
 
-        var imageInfos = images.Select(img => new ImageInfo
+        var imageInfos = images.Select(img =>
         {
-            FileName = img.FileName,
-            CapturedAt = img.CapturedAt,
-            ImageUrl = img.ImageUrl,
-            ThumbnailUrl = img.ThumbnailUrl,
-            DisplayUrl = img.DisplayUrl
+            var effective = ImageVariants.EffectiveFileName(img.FileName, _options.ImagesDirectory);
+            var hasBg = effective != img.FileName;
+            return new ImageInfo
+            {
+                FileName = img.FileName,
+                CapturedAt = img.CapturedAt,
+                ImageUrl = $"/api/images/{effective}",
+                ThumbnailUrl = $"/api/thumbs/{effective}",
+                DisplayUrl = $"/api/display/{effective}",
+                HasBackground = hasBg,
+                AppliedBackgroundId = hasBg ? _selectionStore.Read(img.FileName) : null
+            };
         }).ToList();
 
         return new GalleryResponse { Images = imageInfos };
@@ -202,7 +217,10 @@ public class PhotoboothController : ControllerBase
     [HttpGet("qrcode/{fileName?}")]
     public ActionResult GetQrCode(string? fileName = null)
     {
-        var dataUrl = _qrCodeService.GenerateQrCodeDataUrl(fileName);
+        var effective = string.IsNullOrEmpty(fileName)
+            ? fileName
+            : ImageVariants.EffectiveFileName(fileName, _options.ImagesDirectory);
+        var dataUrl = _qrCodeService.GenerateQrCodeDataUrl(effective);
 
         if (string.IsNullOrEmpty(dataUrl))
         {

@@ -118,5 +118,44 @@ public sealed class PhotoboothApiClient
         }
     }
 
+    public async Task<IReadOnlyList<BackgroundInfo>> GetBackgroundsAsync()
+    {
+        try { return await _http.GetFromJsonAsync<List<BackgroundInfo>>("api/backgrounds") ?? new(); }
+        catch { return new List<BackgroundInfo>(); }
+    }
+
+    public async Task<ImageInfo?> ApplyBackgroundAsync(string fileName, string backgroundId)
+    {
+        try
+        {
+            var resp = await _http.PostAsJsonAsync(
+                $"api/images/{Uri.EscapeDataString(fileName)}/background",
+                new ApplyBackgroundRequest { BackgroundId = backgroundId });
+            return resp.IsSuccessStatusCode ? await resp.Content.ReadFromJsonAsync<ImageInfo>() : null;
+        }
+        catch { return null; }
+    }
+
+    public async Task<ImageInfo?> RemoveBackgroundAsync(string fileName)
+    {
+        try
+        {
+            var resp = await _http.DeleteAsync($"api/images/{Uri.EscapeDataString(fileName)}/background");
+            return resp.IsSuccessStatusCode ? await resp.Content.ReadFromJsonAsync<ImageInfo>() : null;
+        }
+        catch { return null; }
+    }
+
+    public async Task<string?> GetMatteStatusAsync(string fileName)
+    {
+        try
+        {
+            var r = await _http.GetFromJsonAsync<MatteStatusResponse>(
+                $"api/images/{Uri.EscapeDataString(fileName)}/matte/status");
+            return r?.Status;
+        }
+        catch { return null; }
+    }
+
     private sealed record QrCodeResponse(string DataUrl);
 }

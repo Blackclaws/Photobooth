@@ -461,3 +461,46 @@
         right: 10px;
     }
 }
+
+/* Background picker */
+.bg-picker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.bg-tile {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border: 3px solid transparent;
+    border-radius: 8px;
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.05);
+}
+
+.bg-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.bg-tile.selected {
+    border-color: var(--mud-palette-info, #2196f3);
+}
+
+.bg-picker-busy {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 200px;
+    gap: 8px;
+}

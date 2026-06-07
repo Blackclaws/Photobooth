@@ -3,5 +3,6 @@
     <Project Path="src/Photobooth.Client/Photobooth.Client.csproj" />
     <Project Path="src/Photobooth.Shared/Photobooth.Shared.csproj" />
     <Project Path="src/Photobooth.Web/Photobooth.Web.csproj" />
+    <Project Path="src/Photobooth.Tests/Photobooth.Tests.csproj" />
   </Folder>
 </Solution>

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using Photobooth.Web.Configuration;
+using Photobooth.Web.Infrastructure.Matting;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
 
@@ -11,13 +12,16 @@ namespace Photobooth.Web.Infrastructure.Images;
 public sealed class ImageService : IImageService
 {
     private readonly PhotoboothOptions _options;
+    private readonly IMatteQueue _matteQueue;
     private readonly ILogger<ImageService> _logger;
 
     public ImageService(
         IOptions<PhotoboothOptions> options,
+        IMatteQueue matteQueue,
         ILogger<ImageService> logger)
     {
         _options = options.Value;
+        _matteQueue = matteQueue;
         _logger = logger;
     }
 
@@ -115,6 +119,9 @@ public sealed class ImageService : IImageService
 
         await Task.WhenAll(thumbTask, displayTask);
 
+        // Kick off background matte computation (fire-and-forget; never blocks capture).
+        _matteQueue.Enqueue(newFileName);
+
         return new ImageMetadata
         {
             FileName = newFileName,
@@ -166,6 +173,18 @@ public sealed class ImageService : IImageService
             File.Delete(displayPath);
             _logger.LogDebug("Deleted display image: {Path}", displayPath);
         }
+
+        // Greenscreen artifacts (all regenerable) - hard delete.
+        var compositeName = ImageVariants.CompositeFileName(fileName);
+        foreach (var derivedDir in new[] { _options.ImagesDirectory, _options.ThumbsDirectory, _options.DisplaysDirectory })
+        {
+            var cp = Path.Combine(derivedDir, compositeName);
+            if (File.Exists(cp)) File.Delete(cp);
+        }
+        var mattePath = Path.Combine(_options.MattesDirectory, Path.ChangeExtension(fileName, ".png"));
+        if (File.Exists(mattePath)) File.Delete(mattePath);
+        var sidecar = Path.Combine(_options.DataDirectory, "backgrounds", Path.ChangeExtension(fileName, ".json"));
+        if (File.Exists(sidecar)) File.Delete(sidecar);
 
         return Task.CompletedTask;
     }
