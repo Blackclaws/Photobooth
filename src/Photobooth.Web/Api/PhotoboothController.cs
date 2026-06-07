@@ -59,6 +59,7 @@ public class PhotoboothController : ControllerBase
             CountdownSeconds = _options.CountdownSeconds,
             EnablePrint = _options.EnablePrint,
             EnableQr = _options.EnableQr,
+            EnableDelete = _options.EnableDelete,
             EnableLiveView = _options.EnableLiveView,
             AutoResetTimeoutSeconds = _options.AutoResetTimeoutSeconds,
             Language = _options.Language
@@ -148,6 +149,33 @@ public class PhotoboothController : ControllerBase
         }
 
         return Ok(PrintResponse.Failure(result.ErrorMessage ?? "Print failed"));
+    }
+
+    /// <summary>
+    /// Delete an image (soft delete - moves to deleted folder).
+    /// </summary>
+    [HttpDelete("images/{fileName}")]
+    public async Task<ActionResult> DeleteImage(string fileName)
+    {
+        _logger.LogInformation("API: Delete requested for {FileName}", fileName);
+
+        // Validate filename
+        var sanitizedName = Path.GetFileName(fileName);
+        if (string.IsNullOrEmpty(sanitizedName) || sanitizedName != fileName)
+        {
+            return BadRequest("Invalid filename");
+        }
+
+        try
+        {
+            await _imageService.DeleteImageAsync(fileName);
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to delete image {FileName}", fileName);
+            return StatusCode(500, "Failed to delete image");
+        }
     }
 
     /// <summary>

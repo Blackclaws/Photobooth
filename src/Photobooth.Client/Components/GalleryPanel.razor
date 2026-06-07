@@ -62,8 +62,10 @@
                Images="_images"
                EnablePrint="EnablePrint"
                EnableQr="EnableQr"
+               EnableDelete="EnableDelete"
                OnPrint="OnPrintImage"
-               OnShowQr="OnShowQr" />
+               OnShowQr="OnShowQr"
+               OnDelete="HandleDeleteImage" />
 
 @code {
     [Parameter]
@@ -73,10 +75,16 @@
     public bool EnableQr { get; set; }
 
     [Parameter]
+    public bool EnableDelete { get; set; }
+
+    [Parameter]
     public EventCallback<string> OnPrintImage { get; set; }
 
     [Parameter]
     public EventCallback<string> OnShowQr { get; set; }
+
+    [Parameter]
+    public EventCallback<string> OnDeleteImage { get; set; }
 
     private bool _isOpen;
     private bool _loading;
@@ -105,8 +113,23 @@
         StateHasChanged();
     }
 
-    private void OpenLightbox(int index)
+    private async Task OpenLightbox(int index)
     {
-        _lightbox?.Open(index);
+        if (_lightbox != null)
+            await _lightbox.Open(index);
+    }
+
+    private async Task HandleDeleteImage(string fileName)
+    {
+        // Remove from local list immediately for responsive UI
+        var image = _images.FirstOrDefault(i => i.FileName == fileName);
+        if (image != null)
+        {
+            _images.Remove(image);
+            StateHasChanged();
+        }
+
+        // Notify parent to handle API call and toast
+        await OnDeleteImage.InvokeAsync(fileName);
     }
 }

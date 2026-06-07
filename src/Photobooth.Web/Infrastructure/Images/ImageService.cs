@@ -135,14 +135,26 @@ public sealed class ImageService : IImageService
         var imagePath = Path.Combine(_options.ImagesDirectory, fileName);
         var thumbPath = Path.Combine(_options.ThumbsDirectory, fileName);
         var displayPath = Path.Combine(_options.DisplaysDirectory, fileName);
-        var rawPath = Path.Combine(_options.RawsDirectory, ImageMetadata.GetRawFileName(fileName));
+        var rawFileName = ImageMetadata.GetRawFileName(fileName);
+        var rawPath = Path.Combine(_options.RawsDirectory, rawFileName);
+
+        // Move full-size image and RAW to deleted folder (soft delete)
+        var deletedImagePath = Path.Combine(_options.DeletedDirectory, fileName);
+        var deletedRawPath = Path.Combine(_options.DeletedDirectory, rawFileName);
 
         if (File.Exists(imagePath))
         {
-            File.Delete(imagePath);
-            _logger.LogInformation("Deleted image: {Path}", imagePath);
+            File.Move(imagePath, deletedImagePath, overwrite: true);
+            _logger.LogInformation("Soft-deleted image: {Path} -> {DeletedPath}", imagePath, deletedImagePath);
         }
 
+        if (File.Exists(rawPath))
+        {
+            File.Move(rawPath, deletedRawPath, overwrite: true);
+            _logger.LogDebug("Soft-deleted RAW: {Path} -> {DeletedPath}", rawPath, deletedRawPath);
+        }
+
+        // Delete derived images (can be regenerated if needed)
         if (File.Exists(thumbPath))
         {
             File.Delete(thumbPath);
@@ -153,12 +165,6 @@ public sealed class ImageService : IImageService
         {
             File.Delete(displayPath);
             _logger.LogDebug("Deleted display image: {Path}", displayPath);
-        }
-
-        if (File.Exists(rawPath))
-        {
-            File.Delete(rawPath);
-            _logger.LogDebug("Deleted RAW: {Path}", rawPath);
         }
 
         return Task.CompletedTask;

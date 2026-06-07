@@ -3,6 +3,7 @@
     "gallery": "Galerie",
     "qrCode": "QR-Code",
     "print": "Drucken",
+    "delete": "Löschen",
     "newPhoto": "Neues Foto",
     "tryAgain": "Nochmal versuchen",
     "goHome": "Startseite"
@@ -39,7 +40,9 @@
     "printJobSubmitted": "Druckauftrag gesendet!",
     "printFailedWithError": "Drucken fehlgeschlagen: {0}",
     "printJobCancelled": "Druckauftrag abgebrochen",
-    "cancelFailed": "Druckauftrag konnte nicht abgebrochen werden"
+    "cancelFailed": "Druckauftrag konnte nicht abgebrochen werden",
+    "imageDeleted": "Bild gelöscht",
+    "deleteFailed": "Löschen fehlgeschlagen"
   },
   "notFound": {
     "title": "Seite nicht gefunden"

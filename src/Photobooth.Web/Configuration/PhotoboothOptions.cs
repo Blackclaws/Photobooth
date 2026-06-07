@@ -43,6 +43,11 @@ public sealed class PhotoboothOptions
     public string RawsDirectory { get; set; } = "./data/raws";
 
     /// <summary>
+    /// Directory for storing soft-deleted images.
+    /// </summary>
+    public string DeletedDirectory { get; set; } = "./data/_deleted_";
+
+    /// <summary>
     /// Width of generated thumbnails in pixels.
     /// </summary>
     public int ThumbnailWidth { get; set; } = 500;
@@ -71,6 +76,11 @@ public sealed class PhotoboothOptions
     /// Enable QR code functionality.
     /// </summary>
     public bool EnableQr { get; set; } = true;
+
+    /// <summary>
+    /// Enable delete functionality in gallery.
+    /// </summary>
+    public bool EnableDelete { get; set; } = true;
 
     /// <summary>
     /// Enable live view streaming during countdown.

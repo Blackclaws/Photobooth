@@ -42,6 +42,15 @@
                 </div>
 
                 <div class="lightbox-actions">
+                    @if (EnableDelete)
+                    {
+                        <MudButton Variant="Variant.Filled"
+                                   Color="Color.Error"
+                                   OnClick="@(() => DeleteCurrentImage(currentImage.FileName))">
+                            <MudIcon Icon="@Icons.Material.Filled.Delete" Class="mr-2" />
+                            @L["common.delete"]
+                        </MudButton>
+                    }
                     @if (EnableQr)
                     {
                         <MudButton Variant="Variant.Filled"
@@ -70,6 +79,8 @@
     </div>
 </MudOverlay>
 
+@inject IJSRuntime JS
+
 @code {
     [Parameter]
     public IReadOnlyList<ImageInfo> Images { get; set; } = [];
@@ -81,26 +92,34 @@
     public EventCallback<string> OnShowQr { get; set; }
 
     [Parameter]
+    public EventCallback<string> OnDelete { get; set; }
+
+    [Parameter]
     public bool EnablePrint { get; set; }
 
     [Parameter]
     public bool EnableQr { get; set; }
 
+    [Parameter]
+    public bool EnableDelete { get; set; }
+
     private bool _visible;
     private int _currentIndex;
     private bool _isLoading;
 
-    public void Open(int index)
+    public async Task Open(int index)
     {
         _currentIndex = Math.Clamp(index, 0, Math.Max(0, Images.Count - 1));
         _isLoading = true;
         _visible = true;
+        await JS.InvokeVoidAsync("photobooth.lockBodyScroll");
         StateHasChanged();
     }
 
-    public void Close()
+    public async Task Close()
     {
         _visible = false;
+        await JS.InvokeVoidAsync("photobooth.unlockBodyScroll");
         StateHasChanged();
     }
 
@@ -128,5 +147,23 @@
     {
         _isLoading = false;
         StateHasChanged();
+    }
+
+    private async Task DeleteCurrentImage(string fileName)
+    {
+        await OnDelete.InvokeAsync(fileName);
+
+        // After deletion, adjust index or close if no images left
+        if (Images.Count == 0)
+        {
+            Close();
+        }
+        else
+        {
+            // Stay at same index, or move back if we were at the end
+            _currentIndex = Math.Min(_currentIndex, Images.Count - 1);
+            _isLoading = true;
+            StateHasChanged();
+        }
     }
 }

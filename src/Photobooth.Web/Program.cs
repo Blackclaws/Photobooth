@@ -94,6 +94,7 @@ Directory.CreateDirectory(options.ImagesDirectory);
 Directory.CreateDirectory(options.ThumbsDirectory);
 Directory.CreateDirectory(options.DisplaysDirectory);
 Directory.CreateDirectory(options.RawsDirectory);
+Directory.CreateDirectory(options.DeletedDirectory);
 Directory.CreateDirectory(options.DataDirectory);
 
 // Configure the HTTP request pipeline

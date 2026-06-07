@@ -47,6 +47,7 @@ public sealed record ClientConfig
     public required int CountdownSeconds { get; init; }
     public required bool EnablePrint { get; init; }
     public required bool EnableQr { get; init; }
+    public required bool EnableDelete { get; init; }
     public required bool EnableLiveView { get; init; }
     public required int AutoResetTimeoutSeconds { get; init; }
     public required string Language { get; init; }

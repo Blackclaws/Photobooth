@@ -37,6 +37,16 @@
                 </MudButton>
             }
 
+            @if (EnableDelete)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Error"
+                           OnClick="@(() => OnDelete.InvokeAsync())">
+                    <MudIcon Icon="@Icons.Material.Filled.Delete" Class="mr-2" />
+                    @L["common.delete"]
+                </MudButton>
+            }
+
             <MudButton Variant="Variant.Filled"
                        Color="Color.Warning"
                        OnClick="@(() => OnNewPhoto.InvokeAsync())">
@@ -58,6 +68,9 @@
     public bool EnableQr { get; set; }
 
     [Parameter]
+    public bool EnableDelete { get; set; }
+
+    [Parameter]
     public EventCallback OnNewPhoto { get; set; }
 
     [Parameter]
@@ -68,6 +81,9 @@
 
     [Parameter]
     public EventCallback OnShowQr { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
 
     [Parameter]
     public EventCallback OnOpenGallery { get; set; }

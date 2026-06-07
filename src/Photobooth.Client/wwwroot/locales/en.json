@@ -3,6 +3,7 @@
     "gallery": "Gallery",
     "qrCode": "QR Code",
     "print": "Print",
+    "delete": "Delete",
     "newPhoto": "New Photo",
     "tryAgain": "Try Again",
     "goHome": "Go Home"
@@ -39,7 +40,9 @@
     "printJobSubmitted": "Print job submitted!",
     "printFailedWithError": "Print failed: {0}",
     "printJobCancelled": "Print job cancelled",
-    "cancelFailed": "Failed to cancel print job"
+    "cancelFailed": "Failed to cancel print job",
+    "imageDeleted": "Image deleted",
+    "deleteFailed": "Failed to delete image"
   },
   "notFound": {
     "title": "Page Not Found"

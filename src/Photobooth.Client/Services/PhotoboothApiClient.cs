@@ -75,6 +75,19 @@ public sealed class PhotoboothApiClient
         }
     }
 
+    public async Task<bool> DeleteImageAsync(string fileName)
+    {
+        try
+        {
+            var response = await _http.DeleteAsync($"api/images/{Uri.EscapeDataString(fileName)}");
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     public async Task<bool> CancelPrintAsync(string trackingId)
     {
         try
