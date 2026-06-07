@@ -101,4 +101,13 @@ public sealed class PhotoboothOptions
     /// Language code for UI localization (e.g., "de", "en").
     /// </summary>
     public string Language { get; set; } = "de";
+
+    /// <summary>Enable the background-replacement (greenscreen) feature.</summary>
+    public bool EnableBackgrounds { get; set; } = true;
+
+    /// <summary>Directory holding operator-provided backdrop images.</summary>
+    public string BackgroundsDirectory { get; set; } = "./data/backgrounds";
+
+    /// <summary>Directory for the internal alpha-matte cache (regenerable).</summary>
+    public string MattesDirectory { get; set; } = "./data/matte";
 }
