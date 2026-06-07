@@ -10,4 +10,6 @@ public sealed record ImageInfo
     public required string ImageUrl { get; init; }
     public required string ThumbnailUrl { get; init; }
     public required string DisplayUrl { get; init; }
+    public bool HasBackground { get; init; }
+    public string? AppliedBackgroundId { get; init; }
 }

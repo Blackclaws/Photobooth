@@ -54,7 +54,7 @@ public class CompositingServiceTests
                 MattesDirectory = mattes, DataDirectory = data, BackgroundsDirectory = backgrounds,
                 ThumbnailWidth = 500, DisplayWidth = 1920,
             });
-            var imageService = new ImageService(photo, NullLogger<ImageService>.Instance);
+            var imageService = new ImageService(photo, new MatteQueue(), NullLogger<ImageService>.Instance);
             var catalog = new BackgroundCatalog(photo, NullLogger<BackgroundCatalog>.Instance);
             var store = new BackgroundSelectionStore(photo);
             var svc = new CompositingService(new StubMatteService(mattes), catalog, store, imageService, photo, NullLogger<CompositingService>.Instance);
@@ -87,7 +87,7 @@ public class CompositingServiceTests
             using (var orig = new Image<Rgb24>(Size, Size, new Rgb24(255, 0, 0))) orig.SaveAsJpeg(Path.Combine(images, baseFile));
             using (var bg = new Image<Rgb24>(Size, Size, new Rgb24(0, 0, 255))) bg.SaveAsJpeg(Path.Combine(backgrounds, "blue.jpg"));
             var photo = Options.Create(new PhotoboothOptions { ImagesDirectory = images, ThumbsDirectory = thumbs, DisplaysDirectory = display, MattesDirectory = mattes, DataDirectory = data, BackgroundsDirectory = backgrounds });
-            var imageService = new ImageService(photo, NullLogger<ImageService>.Instance);
+            var imageService = new ImageService(photo, new MatteQueue(), NullLogger<ImageService>.Instance);
             var store = new BackgroundSelectionStore(photo);
             var svc = new CompositingService(new StubMatteService(mattes), new BackgroundCatalog(photo, NullLogger<BackgroundCatalog>.Instance), store, imageService, photo, NullLogger<CompositingService>.Instance);
             await svc.ApplyAsync(baseFile, "blue.jpg");

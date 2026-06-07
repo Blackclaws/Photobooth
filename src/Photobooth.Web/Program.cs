@@ -1,4 +1,5 @@
 using Photobooth.Web.Configuration;
+using Photobooth.Web.Features.Backgrounds;
 using Photobooth.Web.Features.Gallery;
 using Photobooth.Web.Features.PhotoCapture.Services;
 using Photobooth.Web.Features.Printing;
@@ -8,6 +9,7 @@ using Photobooth.Web.Infrastructure.Capture;
 using Photobooth.Web.Infrastructure.Images;
 using Photobooth.Web.Infrastructure.Input;
 using Photobooth.Web.Infrastructure.LiveView;
+using Photobooth.Web.Infrastructure.Matting;
 using Photobooth.Web.Infrastructure.Platform;
 using Photobooth.Web.Infrastructure.Storage;
 
@@ -24,6 +26,8 @@ builder.Services.Configure<CloudShareOptions>(
     builder.Configuration.GetSection(CloudShareOptions.SectionName));
 builder.Services.Configure<FootpedalOptions>(
     builder.Configuration.GetSection(FootpedalOptions.SectionName));
+builder.Services.Configure<MattingOptions>(
+    builder.Configuration.GetSection(MattingOptions.SectionName));
 
 // Controllers for API
 builder.Services.AddControllers();
@@ -86,6 +90,42 @@ builder.Services.AddScoped<IGalleryService, GalleryService>();
 builder.Services.AddScoped<IPrintService, PrintService>();
 builder.Services.AddScoped<IQrCodeService, QrCodeService>();
 
+// Greenscreen / background replacement.
+// Provision the configured model at startup; if it cannot be made available, the
+// feature disables itself gracefully (the Background button is hidden client-side).
+var mattingOptions = builder.Configuration.GetSection(MattingOptions.SectionName).Get<MattingOptions>()
+    ?? new MattingOptions();
+string? resolvedModelPath = null;
+if (mattingOptions.Enabled)
+{
+    using var provisionHttp = new HttpClient { Timeout = TimeSpan.FromMinutes(15) };
+    using var provisionLoggerFactory = LoggerFactory.Create(b => b.AddConsole());
+    var provLogger = provisionLoggerFactory.CreateLogger<ModelProvisioner>();
+    resolvedModelPath = new ModelProvisioner(provisionHttp, provLogger)
+        .EnsureModelAsync(mattingOptions.Active, mattingOptions.ModelsDirectory)
+        .GetAwaiter().GetResult();
+}
+var backgroundsEnabled = mattingOptions.Enabled && resolvedModelPath is not null;
+
+builder.Services.AddSingleton(new BackgroundsAvailability(backgroundsEnabled));
+builder.Services.AddSingleton<IBackgroundSelectionStore, BackgroundSelectionStore>();
+
+if (backgroundsEnabled)
+{
+    builder.Services.AddSingleton<IMatteQueue, MatteQueue>();
+    builder.Services.AddSingleton<IMatteModel>(_ => new OnnxMatteModel(mattingOptions.Active));
+    builder.Services.AddSingleton<IOnnxSession>(_ => new OnnxSession(resolvedModelPath!));
+    builder.Services.AddSingleton<IMatteService, MatteService>();
+    builder.Services.AddHostedService<MatteQueueWorker>();
+    builder.Services.AddSingleton<IBackgroundCatalog, BackgroundCatalog>();
+    builder.Services.AddScoped<ICompositingService, CompositingService>();
+}
+else
+{
+    // No worker to drain a real queue when the feature is off.
+    builder.Services.AddSingleton<IMatteQueue, NullMatteQueue>();
+}
+
 var app = builder.Build();
 
 // Ensure directories exist
@@ -96,6 +136,8 @@ Directory.CreateDirectory(options.DisplaysDirectory);
 Directory.CreateDirectory(options.RawsDirectory);
 Directory.CreateDirectory(options.DeletedDirectory);
 Directory.CreateDirectory(options.DataDirectory);
+Directory.CreateDirectory(options.BackgroundsDirectory);
+Directory.CreateDirectory(options.MattesDirectory);
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
@@ -130,6 +172,10 @@ app.MapHub<CaptureHub>("/capturehub");
 
 // Image serving endpoints
 app.MapImageEndpoints();
+
+// Background-replacement endpoints (only when the feature is available)
+if (backgroundsEnabled)
+    app.MapBackgroundEndpoints();
 
 // Fallback to index.html for SPA routing
 app.MapFallbackToFile("index.html");

@@ -31,7 +31,9 @@ public sealed class PrintService : IPrintService
 
     public async Task<PrintResult> PrintAsync(string imageFileName, CancellationToken ct = default)
     {
-        var imagePath = Path.Combine(_photoboothOptions.ImagesDirectory, imageFileName);
+        var effective = Photobooth.Web.Infrastructure.Images.ImageVariants.EffectiveFileName(
+            imageFileName, _photoboothOptions.ImagesDirectory);
+        var imagePath = Path.Combine(_photoboothOptions.ImagesDirectory, effective);
 
         if (!File.Exists(imagePath))
         {
