@@ -45,15 +45,18 @@
 
         case PhotoboothState.Result:
             <ResultScreen ImageUrl="@State.LastCapturedImageUrl"
+                          FileName="@State.LastCapturedImage"
                           EnablePrint="@_config.EnablePrint"
                           EnableQr="@_config.EnableQr"
                           EnableDelete="@_config.EnableDelete"
+                          EnableBackgrounds="@_config.EnableBackgrounds"
                           OnNewPhoto="StartCapture"
                           OnHome="GoHome"
                           OnPrint="PrintCurrent"
                           OnShowQr="ShowQrCode"
                           OnDelete="DeleteCurrent"
-                          OnOpenGallery="OpenGallery" />
+                          OnOpenGallery="OpenGallery"
+                          OnBackgroundChanged="ResetAutoResetTimer" />
             break;
 
         case PhotoboothState.Error:
@@ -74,6 +77,7 @@
                   EnablePrint="@_config.EnablePrint"
                   EnableQr="@_config.EnableQr"
                   EnableDelete="@_config.EnableDelete"
+                  EnableBackgrounds="@_config.EnableBackgrounds"
                   OnPrintImage="PrintImage"
                   OnShowQr="ShowQrForImage"
                   OnDeleteImage="DeleteImage" />

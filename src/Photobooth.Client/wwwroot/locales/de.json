@@ -6,7 +6,13 @@
     "delete": "Löschen",
     "newPhoto": "Neues Foto",
     "tryAgain": "Nochmal versuchen",
-    "goHome": "Startseite"
+    "goHome": "Startseite",
+    "background": "Hintergrund",
+    "close": "Schließen"
+  },
+  "background": {
+    "original": "Original",
+    "applying": "Hintergrund wird angewendet…"
   },
   "startScreen": {
     "takePhoto": "Foto aufnehmen!"

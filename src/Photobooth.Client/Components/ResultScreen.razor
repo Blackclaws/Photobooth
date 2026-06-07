@@ -1,6 +1,7 @@
 @implements IDisposable
+@inject IDialogService DialogService
 
-<div class="result-screen" style="background-image: url('@ImageUrl');">
+<div class="result-screen" style="background-image: url('@_displayUrl');">
     <MudButton Variant="Variant.Filled"
                Color="Color.Default"
                Class="home-button"
@@ -16,6 +17,16 @@
                 <MudIcon Icon="@Icons.Material.Filled.GridView" Class="mr-2" />
                 @L["common.gallery"]
             </MudButton>
+
+            @if (EnableBackgrounds)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Info"
+                           OnClick="OpenBackgroundPicker">
+                    <MudIcon Icon="@Icons.Material.Filled.Wallpaper" Class="mr-2" />
+                    @L["common.background"]
+                </MudButton>
+            }
 
             @if (EnableQr)
             {
@@ -62,6 +73,9 @@
     public string? ImageUrl { get; set; }
 
     [Parameter]
+    public string? FileName { get; set; }
+
+    [Parameter]
     public bool EnablePrint { get; set; }
 
     [Parameter]
@@ -69,6 +83,9 @@
 
     [Parameter]
     public bool EnableDelete { get; set; }
+
+    [Parameter]
+    public bool EnableBackgrounds { get; set; }
 
     [Parameter]
     public EventCallback OnNewPhoto { get; set; }
@@ -88,8 +105,24 @@
     [Parameter]
     public EventCallback OnOpenGallery { get; set; }
 
+    [Parameter]
+    public EventCallback OnBackgroundChanged { get; set; }
+
     private bool _actionsVisible;
     private Timer? _showTimer;
+    private string? _displayUrl;
+    private string? _lastImageUrlParam;
+
+    protected override void OnParametersSet()
+    {
+        // Reset the displayed image only when a genuinely new capture arrives,
+        // so a locally-applied background composite is not clobbered on re-render.
+        if (ImageUrl != _lastImageUrlParam)
+        {
+            _lastImageUrlParam = ImageUrl;
+            _displayUrl = ImageUrl;
+        }
+    }
 
     protected override void OnInitialized()
     {
@@ -99,6 +132,19 @@
             _actionsVisible = true;
             InvokeAsync(StateHasChanged);
         }, null, 500, Timeout.Infinite);
+    }
+
+    private async Task OpenBackgroundPicker()
+    {
+        var parameters = new DialogParameters { ["FileName"] = FileName };
+        var dialog = await DialogService.ShowAsync<BackgroundPicker>(L["common.background"], parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: ImageInfo info })
+        {
+            _displayUrl = info.ImageUrl + "?v=" + Guid.NewGuid().ToString("N");
+            await OnBackgroundChanged.InvokeAsync();
+            StateHasChanged();
+        }
     }
 
     public void Dispose()

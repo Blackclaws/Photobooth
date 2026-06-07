@@ -6,7 +6,13 @@
     "delete": "Delete",
     "newPhoto": "New Photo",
     "tryAgain": "Try Again",
-    "goHome": "Go Home"
+    "goHome": "Go Home",
+    "background": "Background",
+    "close": "Close"
+  },
+  "background": {
+    "original": "Original",
+    "applying": "Applying background…"
   },
   "startScreen": {
     "takePhoto": "Take Photo!"

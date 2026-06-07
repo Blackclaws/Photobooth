@@ -1,0 +1,60 @@
+@inject PhotoboothApiClient Api
+
+<MudDialog>
+    <DialogContent>
+        @if (_busy)
+        {
+            <div class="bg-picker-busy">
+                <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+                <MudText Class="mt-3">@L["background.applying"]</MudText>
+            </div>
+        }
+        else
+        {
+            <div class="bg-picker-grid">
+                <div class="bg-tile @(SelectedId is null ? "selected" : "")" @onclick="ApplyOriginal">
+                    <MudIcon Icon="@Icons.Material.Filled.HideImage" Size="Size.Large" />
+                    <span>@L["background.original"]</span>
+                </div>
+                @foreach (var bg in _backgrounds)
+                {
+                    var id = bg.Id;
+                    <div class="bg-tile @(SelectedId == id ? "selected" : "")" @onclick="() => Apply(id)">
+                        <img src="@bg.ThumbnailUrl" alt="@bg.Name" loading="lazy" />
+                    </div>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Cancel">@L["common.close"]</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
+    [Parameter] public string FileName { get; set; } = "";
+    [Parameter] public string? SelectedId { get; set; }
+
+    private List<BackgroundInfo> _backgrounds = new();
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync() =>
+        _backgrounds = (await Api.GetBackgroundsAsync()).ToList();
+
+    private async Task Apply(string id)
+    {
+        _busy = true; StateHasChanged();
+        var info = await Api.ApplyBackgroundAsync(FileName, id);
+        MudDialog.Close(DialogResult.Ok(info));
+    }
+
+    private async Task ApplyOriginal()
+    {
+        _busy = true; StateHasChanged();
+        var info = await Api.RemoveBackgroundAsync(FileName);
+        MudDialog.Close(DialogResult.Ok(info));
+    }
+
+    private void Cancel() => MudDialog.Cancel();
+}
