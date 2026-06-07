@@ -46,8 +46,21 @@ public sealed class QrCodeService : IQrCodeService
             return _options.ShareUrl;
         }
 
-        // Append filename to share URL if provided
-        var separator = _options.ShareUrl.Contains('?') ? "&" : "?";
-        return $"{_options.ShareUrl}{separator}file={imageFileName}";
+        // Generate Nextcloud WebDAV direct file URL
+        // Input ShareUrl format: https://cloud.example.com/s/{shareToken}
+        // Output format: https://cloud.example.com/public.php/dav/files/{shareToken}/{filename}
+        var shareUrl = _options.ShareUrl.TrimEnd('/');
+        var shareIndex = shareUrl.LastIndexOf("/s/", StringComparison.OrdinalIgnoreCase);
+
+        if (shareIndex < 0)
+        {
+            _logger.LogWarning("ShareUrl does not contain '/s/' pattern, returning as-is: {ShareUrl}", shareUrl);
+            return shareUrl;
+        }
+
+        var baseUrl = shareUrl[..shareIndex];
+        var shareToken = shareUrl[(shareIndex + 3)..]; // Skip "/s/"
+
+        return $"{baseUrl}/public.php/dav/files/{shareToken}/{Uri.EscapeDataString(imageFileName)}";
     }
 }
