@@ -51,4 +51,25 @@ public sealed record ClientConfig
     public required bool EnableLiveView { get; init; }
     public required int AutoResetTimeoutSeconds { get; init; }
     public required string Language { get; init; }
+    public bool EnableBackgrounds { get; init; }
+}
+
+/// <summary>A selectable backdrop image.</summary>
+public sealed record BackgroundInfo
+{
+    public required string Id { get; init; }
+    public required string Name { get; init; }
+    public required string ThumbnailUrl { get; init; }
+}
+
+/// <summary>Request body for applying a backdrop to a captured photo.</summary>
+public sealed record ApplyBackgroundRequest
+{
+    public required string BackgroundId { get; init; }
+}
+
+/// <summary>Matte computation status: none | processing | ready | failed.</summary>
+public sealed record MatteStatusResponse
+{
+    public required string Status { get; init; }
 }
