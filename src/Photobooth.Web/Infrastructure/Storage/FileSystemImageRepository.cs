@@ -32,7 +32,7 @@ public sealed class FileSystemImageRepository : IImageRepository
         {
             var files = Directory.GetFiles(_imagesDirectory, "*.jpg", SearchOption.TopDirectoryOnly)
                 .Select(Path.GetFileName)
-                .Where(f => f is not null)
+                .Where(f => f is not null && !Photobooth.Web.Infrastructure.Images.ImageVariants.IsComposite(f))
                 .Cast<string>()
                 .OrderByDescending(f => f) // Newest first (filenames are timestamp-based)
                 .ToList();
