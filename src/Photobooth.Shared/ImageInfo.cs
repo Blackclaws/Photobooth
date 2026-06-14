@@ -12,4 +12,5 @@ public sealed record ImageInfo
     public required string DisplayUrl { get; init; }
     public bool HasBackground { get; init; }
     public string? AppliedBackgroundId { get; init; }
+    public HarmonizationSettings? Harmonization { get; init; }
 }

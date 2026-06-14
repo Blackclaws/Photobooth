@@ -52,6 +52,7 @@ public sealed record ClientConfig
     public required int AutoResetTimeoutSeconds { get; init; }
     public required string Language { get; init; }
     public bool EnableBackgrounds { get; init; }
+    public HarmonizationSettings HarmonizationDefaults { get; init; } = new();
 }
 
 /// <summary>A selectable backdrop image.</summary>
@@ -62,10 +63,25 @@ public sealed record BackgroundInfo
     public required string ThumbnailUrl { get; init; }
 }
 
+/// <summary>Foreground/background harmonization controls applied during compositing.</summary>
+public sealed record HarmonizationSettings
+{
+    /// <summary>Master switch; when false, compositing is a plain alpha blend.</summary>
+    public bool Enabled { get; init; } = true;
+    public bool LightWrap { get; init; } = true;
+    /// <summary>0..1.</summary>
+    public double LightWrapStrength { get; init; } = 0.5;
+    public bool ColorMatch { get; init; } = true;
+    /// <summary>0..1.</summary>
+    public double ColorMatchStrength { get; init; } = 0.5;
+}
+
 /// <summary>Request body for applying a backdrop to a captured photo.</summary>
 public sealed record ApplyBackgroundRequest
 {
     public required string BackgroundId { get; init; }
+    /// <summary>Null means "use server defaults".</summary>
+    public HarmonizationSettings? Harmonization { get; init; }
 }
 
 /// <summary>Matte computation status: none | processing | ready | failed.</summary>
