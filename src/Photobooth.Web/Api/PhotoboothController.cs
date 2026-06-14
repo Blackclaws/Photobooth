@@ -70,7 +70,8 @@ public class PhotoboothController : ControllerBase
             EnableLiveView = _options.EnableLiveView,
             AutoResetTimeoutSeconds = _options.AutoResetTimeoutSeconds,
             Language = _options.Language,
-            EnableBackgrounds = _options.EnableBackgrounds && _availability.Enabled
+            EnableBackgrounds = _options.EnableBackgrounds && _availability.Enabled,
+            HarmonizationDefaults = _options.Harmonization.ToSettings()
         };
     }
 

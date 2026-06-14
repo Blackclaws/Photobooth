@@ -1,3 +1,5 @@
+using Photobooth.Shared;
+
 namespace Photobooth.Web.Configuration;
 
 /// <summary>
@@ -110,4 +112,27 @@ public sealed class PhotoboothOptions
 
     /// <summary>Directory for the internal alpha-matte cache (regenerable).</summary>
     public string MattesDirectory { get; set; } = "./data/matte";
+
+    /// <summary>Default foreground/background harmonization settings (operator-tunable).</summary>
+    public HarmonizationOptions Harmonization { get; set; } = new();
+}
+
+/// <summary>Operator defaults for compositing harmonization. Strengths clamped to [0,1] when read.</summary>
+public sealed class HarmonizationOptions
+{
+    public bool Enabled { get; set; } = true;
+    public bool LightWrap { get; set; } = true;
+    public double LightWrapStrength { get; set; } = 0.5;
+    public bool ColorMatch { get; set; } = true;
+    public double ColorMatchStrength { get; set; } = 0.5;
+
+    /// <summary>Maps to the shared DTO with strengths clamped to [0,1].</summary>
+    public HarmonizationSettings ToSettings() => new()
+    {
+        Enabled = Enabled,
+        LightWrap = LightWrap,
+        LightWrapStrength = Math.Clamp(LightWrapStrength, 0, 1),
+        ColorMatch = ColorMatch,
+        ColorMatchStrength = Math.Clamp(ColorMatchStrength, 0, 1),
+    };
 }
