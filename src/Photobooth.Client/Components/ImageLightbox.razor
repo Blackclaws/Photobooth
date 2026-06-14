@@ -172,6 +172,7 @@
         {
             ["FileName"] = image.FileName,
             ["SelectedId"] = image.AppliedBackgroundId,
+            ["InitialSettings"] = image.Harmonization,
         };
         var dialog = await DialogService.ShowAsync<BackgroundPicker>(L["common.background"], parameters);
         var result = await dialog.Result;

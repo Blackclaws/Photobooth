@@ -12,7 +12,11 @@
   },
   "background": {
     "original": "Original",
-    "applying": "Applying background…"
+    "applying": "Applying background…",
+    "harmonize": "Harmonization",
+    "lightwrap": "Light wrap",
+    "colormatch": "Color match",
+    "apply": "Apply"
   },
   "startScreen": {
     "takePhoto": "Take Photo!"

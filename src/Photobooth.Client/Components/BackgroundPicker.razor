@@ -1,4 +1,5 @@
 @inject PhotoboothApiClient Api
+@implements IDisposable
 
 <MudDialog>
     <DialogContent>
@@ -12,21 +13,58 @@
         else
         {
             <div class="bg-picker-grid">
-                <div class="bg-tile @(SelectedId is null ? "selected" : "")" @onclick="ApplyOriginal">
+                <div class="bg-tile @(_pendingId is null ? "selected" : "")" @onclick="SelectOriginal">
                     <MudIcon Icon="@Icons.Material.Filled.HideImage" Size="Size.Large" />
                     <span>@L["background.original"]</span>
                 </div>
                 @foreach (var bg in _backgrounds)
                 {
                     var id = bg.Id;
-                    <div class="bg-tile @(SelectedId == id ? "selected" : "")" @onclick="() => Apply(id)">
+                    <div class="bg-tile @(_pendingId == id ? "selected" : "")" @onclick="() => SelectBackground(id)">
                         <img src="@bg.ThumbnailUrl" alt="@bg.Name" loading="lazy" />
                     </div>
                 }
             </div>
+
+            @if (_pendingId is not null)
+            {
+                <div class="bg-preview">
+                    @if (_previewSrc is not null)
+                    {
+                        <img src="@_previewSrc" alt="preview" />
+                    }
+                    @if (_previewing)
+                    {
+                        <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mt-1" />
+                    }
+                </div>
+
+                <div class="bg-harmonize mt-2">
+                    <MudSwitch T="bool" Value="_h.Enabled" ValueChanged="v => OnToggleChanged(Toggle.Master, v)"
+                               Label="@L["background.harmonize"]" Color="Color.Primary" />
+
+                    <MudSwitch T="bool" Value="_h.LightWrap" ValueChanged="v => OnToggleChanged(Toggle.LightWrap, v)"
+                               Label="@L["background.lightwrap"]" Color="Color.Primary" Disabled="@(!_h.Enabled)" />
+                    <MudSlider T="double" Min="0" Max="100" Step="1"
+                               Value="_h.LightWrapStrength * 100"
+                               ValueChanged="v => OnStrengthChanged(isWrap: true, v)"
+                               Disabled="@(!_h.Enabled || !_h.LightWrap)" />
+
+                    <MudSwitch T="bool" Value="_h.ColorMatch" ValueChanged="v => OnToggleChanged(Toggle.ColorMatch, v)"
+                               Label="@L["background.colormatch"]" Color="Color.Primary" Disabled="@(!_h.Enabled)" />
+                    <MudSlider T="double" Min="0" Max="100" Step="1"
+                               Value="_h.ColorMatchStrength * 100"
+                               ValueChanged="v => OnStrengthChanged(isWrap: false, v)"
+                               Disabled="@(!_h.Enabled || !_h.ColorMatch)" />
+                </div>
+            }
         }
     </DialogContent>
     <DialogActions>
+        @if (!_busy && _pendingId is not null)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Apply">@L["background.apply"]</MudButton>
+        }
         <MudButton OnClick="Cancel">@L["common.close"]</MudButton>
     </DialogActions>
 </MudDialog>
@@ -35,17 +73,85 @@
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = default!;
     [Parameter] public string FileName { get; set; } = "";
     [Parameter] public string? SelectedId { get; set; }
+    [Parameter] public HarmonizationSettings? InitialSettings { get; set; }
 
     private List<BackgroundInfo> _backgrounds = new();
     private bool _busy;
+    private bool _previewing;
+    private string? _pendingId;
+    private string? _previewSrc;
+    private HarmonizationSettings _h = new();
+    private CancellationTokenSource? _debounceCts;
 
-    protected override async Task OnInitializedAsync() =>
-        _backgrounds = (await Api.GetBackgroundsAsync()).ToList();
-
-    private async Task Apply(string id)
+    protected override async Task OnInitializedAsync()
     {
+        _backgrounds = (await Api.GetBackgroundsAsync()).ToList();
+        // Prefer the image's persisted settings; otherwise fall back to operator defaults
+        // from the server config, then to the compiled defaults.
+        _h = InitialSettings ?? (await Api.GetConfigAsync())?.HarmonizationDefaults ?? new HarmonizationSettings();
+        _pendingId = SelectedId;
+        if (_pendingId is not null) await RequestPreview();
+    }
+
+    private async Task SelectBackground(string id)
+    {
+        _pendingId = id;
+        await RequestPreview();
+    }
+
+    private void SelectOriginal()
+    {
+        _pendingId = null;
+        _previewSrc = null;
+        _debounceCts?.Cancel();
+    }
+
+    private enum Toggle { Master, LightWrap, ColorMatch }
+
+    private async Task OnToggleChanged(Toggle which, bool on)
+    {
+        _h = which switch
+        {
+            Toggle.Master => _h with { Enabled = on },
+            Toggle.LightWrap => _h with { LightWrap = on },
+            _ => _h with { ColorMatch = on },
+        };
+        await RequestPreview();
+    }
+
+    private async Task OnStrengthChanged(bool isWrap, double percent)
+    {
+        var v = Math.Clamp(percent / 100.0, 0, 1);
+        _h = isWrap ? _h with { LightWrapStrength = v } : _h with { ColorMatchStrength = v };
+        await RequestPreview();
+    }
+
+    private async Task RequestPreview()
+    {
+        if (_pendingId is null) return;
+        _debounceCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _debounceCts = cts;
+        try
+        {
+            await Task.Delay(350, cts.Token);
+            _previewing = true; StateHasChanged();
+            var src = await Api.PreviewBackgroundAsync(FileName, _pendingId, _h);
+            if (!cts.Token.IsCancellationRequested && src is not null)
+                _previewSrc = src;
+        }
+        catch (TaskCanceledException) { /* superseded by a newer request */ }
+        finally
+        {
+            if (_debounceCts == cts) { _previewing = false; StateHasChanged(); }
+        }
+    }
+
+    private async Task Apply()
+    {
+        if (_pendingId is null) { await ApplyOriginal(); return; }
         _busy = true; StateHasChanged();
-        var info = await Api.ApplyBackgroundAsync(FileName, id);
+        var info = await Api.ApplyBackgroundAsync(FileName, _pendingId, _h);
         MudDialog.Close(DialogResult.Ok(info));
     }
 
@@ -57,4 +163,6 @@
     }
 
     private void Cancel() => MudDialog.Cancel();
+
+    public void Dispose() => _debounceCts?.Cancel();
 }

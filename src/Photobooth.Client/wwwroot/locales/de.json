@@ -12,7 +12,11 @@
   },
   "background": {
     "original": "Original",
-    "applying": "Hintergrund wird angewendet…"
+    "applying": "Hintergrund wird angewendet…",
+    "harmonize": "Anpassung",
+    "lightwrap": "Lichtsaum",
+    "colormatch": "Farbabgleich",
+    "apply": "Übernehmen"
   },
   "startScreen": {
     "takePhoto": "Foto aufnehmen!"
