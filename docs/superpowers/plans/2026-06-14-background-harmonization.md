@@ -34,6 +34,7 @@
 
 **Files:**
 - Modify: `src/Photobooth.Shared/ApiModels.cs`
+- Modify: `src/Photobooth.Shared/ImageInfo.cs`
 
 - [ ] **Step 1: Add `HarmonizationSettings` and extend request/config**
 
@@ -72,6 +73,12 @@ In `ClientConfig`, add after `EnableBackgrounds`:
     public HarmonizationSettings HarmonizationDefaults { get; init; } = new();
 ```
 
+In `src/Photobooth.Shared/ImageInfo.cs`, add after `AppliedBackgroundId` (carries the last-applied per-image settings so the picker can restore sliders; null = none/legacy):
+
+```csharp
+    public HarmonizationSettings? Harmonization { get; init; }
+```
+
 - [ ] **Step 2: Build shared project**
 
 Run: `dotnet build src/Photobooth.Shared`
@@ -80,7 +87,7 @@ Expected: Build succeeded, 0 errors.
 - [ ] **Step 3: Commit**
 
 ```bash
-git add src/Photobooth.Shared/ApiModels.cs
+git add src/Photobooth.Shared/ApiModels.cs src/Photobooth.Shared/ImageInfo.cs
 git commit -m "feat(harmonization): add HarmonizationSettings shared model"
 ```
 
@@ -844,10 +851,11 @@ git commit -m "feat(harmonization): persist per-image settings in selection side
 
 ---
 
-## Task 8: Endpoints — pass settings + preview route
+## Task 8: Endpoints — pass settings + preview route + populate ImageInfo
 
 **Files:**
 - Modify: `src/Photobooth.Web/Features/Backgrounds/BackgroundEndpoints.cs`
+- Modify: `src/Photobooth.Web/Api/PhotoboothController.cs:136-145` (gallery builder)
 
 - [ ] **Step 1: Resolve settings + add preview endpoint**
 
@@ -885,21 +893,39 @@ Add the preview endpoint right after it:
         }).AllowAnonymous();
 ```
 
-- [ ] **Step 2: Build**
+- [ ] **Step 2: Populate `Harmonization` in `BuildInfo`**
+
+In `BackgroundEndpoints.cs`, in the `BuildInfo` helper, add to the returned `ImageInfo` initializer (after `AppliedBackgroundId`):
+
+```csharp
+            Harmonization = hasBg ? store.ReadSettings(baseFile) : null,
+```
+
+- [ ] **Step 3: Populate `Harmonization` in the gallery builder**
+
+In `PhotoboothController.cs` `GetGallery`, add to the `new ImageInfo` initializer (after `AppliedBackgroundId`):
+
+```csharp
+                Harmonization = hasBg ? _selectionStore.ReadSettings(img.FileName) : null
+```
+
+(Add a comma after the preceding `AppliedBackgroundId` line.)
+
+- [ ] **Step 4: Build**
 
 Run: `dotnet build src/Photobooth.Web`
 Expected: Build succeeded, 0 errors.
 
-- [ ] **Step 3: Run full web/test build to confirm nothing else broke**
+- [ ] **Step 5: Run full test suite to confirm nothing else broke**
 
 Run: `dotnet test src/Photobooth.Tests`
 Expected: PASS (all tests).
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 6: Commit**
 
 ```bash
-git add src/Photobooth.Web/Features/Backgrounds/BackgroundEndpoints.cs
-git commit -m "feat(harmonization): pass settings to apply, add preview endpoint"
+git add src/Photobooth.Web/Features/Backgrounds/BackgroundEndpoints.cs src/Photobooth.Web/Api/PhotoboothController.cs
+git commit -m "feat(harmonization): pass settings to apply, add preview endpoint, expose per-image settings"
 ```
 
 ---
@@ -1142,16 +1168,19 @@ Find where `BackgroundPicker` is opened as a dialog:
 
 Run: `grep -rn "BackgroundPicker" src/Photobooth.Client --include=*.razor --include=*.cs`
 
-At each open site, supply `Defaults` from the already-fetched `ClientConfig.HarmonizationDefaults` (the client loads config via `Api.GetConfigAsync()` — reuse the cached config the caller holds) and `InitialSettings` left null (server falls back; per-image restore is best-effort — `ImageInfo` does not carry settings, so `InitialSettings` stays null unless a future endpoint exposes it). Add the `DialogParameters` entry, e.g.:
+At each open site, supply `Defaults` from the already-fetched `ClientConfig.HarmonizationDefaults` (the client loads config via `Api.GetConfigAsync()` — reuse the cached config the caller holds) and `InitialSettings` from the image's `ImageInfo.Harmonization` (now populated by Task 8 — non-null when a background is already applied). The component prefers `InitialSettings`, then `Defaults`, then compiled defaults. Add the `DialogParameters` entry, e.g.:
 
 ```csharp
 var parameters = new DialogParameters<BackgroundPicker>
 {
     { x => x.FileName, fileName },
-    { x => x.SelectedId, appliedBackgroundId },
+    { x => x.SelectedId, image.AppliedBackgroundId },
+    { x => x.InitialSettings, image.Harmonization },
     { x => x.Defaults, config.HarmonizationDefaults },
 };
 ```
+
+> The exact local variable names depend on the open site (it holds an `ImageInfo` for the image being edited). Use that record's `AppliedBackgroundId` and `Harmonization`.
 
 > If the open site does not already hold a `ClientConfig`, pass `Defaults = null`; the component falls back to `new HarmonizationSettings()` whose defaults match the server's compiled defaults. Note this in a code comment at the call site.
 
@@ -1205,5 +1234,5 @@ git commit -m "chore(harmonization): verification pass"
 - **Spec coverage:** settings model (T1), defaults+appsettings+ClientConfig (T2), LAB (T3), Compose+parity (T4), color match+light wrap (T5), preview (T6), persistence (T7), endpoints (T8), client API (T9), picker UI (T10), verification (T11). All spec sections mapped.
 - **Signature consistency:** `ApplyAsync(string, string, HarmonizationSettings, CancellationToken)`, `PreviewAsync(string, string, HarmonizationSettings, int, CancellationToken)`, `Compose(Image<Rgb24>, Image<L8>, Image<Rgb24>, HarmonizationSettings)`, `Save(string, string, HarmonizationSettings?)`, `ReadSettings(string)` — used identically across tasks.
 - **Known approximation:** preview color stats at reduced resolution differ slightly from full-res (documented in `PreviewAsync` summary and spec Tradeoffs).
-- **Per-image restore limitation:** `ImageInfo` carries no settings, so reopening the picker seeds from operator defaults, not the last-applied per-image settings. Server still persists per-image settings (T7) for future use. Flagged in T10 Step 3.
+- **Per-image restore:** `ImageInfo.Harmonization` (T1) is populated by `BuildInfo` and the gallery builder (T8) from the persisted sidecar (T7); the picker seeds `InitialSettings` from it (T10), falling back to operator defaults then compiled defaults. Legacy sidecars (no settings) → null → defaults.
 ```
