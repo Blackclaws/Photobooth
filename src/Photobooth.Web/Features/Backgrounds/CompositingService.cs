@@ -215,6 +215,41 @@ public sealed class CompositingService : ICompositingService
         }
     }
 
-    public Task<byte[]> PreviewAsync(string baseFileName, string backgroundId, HarmonizationSettings settings, int maxWidth, CancellationToken ct = default)
-        => throw new NotImplementedException();
+    /// <summary>
+    /// Renders a downscaled composite for live preview. No disk writes, no thumbnail/display regen.
+    /// Color stats are computed at the reduced size, so the preview is an approximation of the
+    /// full-resolution Apply result.
+    /// </summary>
+    public async Task<byte[]> PreviewAsync(string baseFileName, string backgroundId, HarmonizationSettings settings, int maxWidth, CancellationToken ct = default)
+    {
+        var backdropPath = _catalog.ResolveFullPath(backgroundId)
+            ?? throw new FileNotFoundException($"Background not found: {backgroundId}");
+        var mattePath = await _matte.EnsureMatteAsync(baseFileName, ct);
+        var originalPath = Path.Combine(_options.ImagesDirectory, baseFileName);
+
+        using var original = await Image.LoadAsync<Rgb24>(originalPath, ct);
+        int fullW = original.Width, fullH = original.Height;
+        int w = Math.Min(maxWidth, fullW);
+        int h = (int)Math.Round((double)fullH / fullW * w);
+        if (w < 1 || h < 1) { w = fullW; h = fullH; }
+
+        if (original.Width != w) original.Mutate(c => c.Resize(w, h, KnownResamplers.Bicubic));
+
+        using var matte = await Image.LoadAsync<L8>(mattePath, ct);
+        matte.Mutate(c => c.Resize(w, h, KnownResamplers.Bicubic));
+
+        using var backdrop = await Image.LoadAsync<Rgb24>(backdropPath, ct);
+        backdrop.Mutate(c => c.Resize(new ResizeOptions
+        {
+            Size = new Size(w, h),
+            Mode = ResizeMode.Crop,
+            Position = AnchorPositionMode.Center,
+            Sampler = KnownResamplers.Bicubic,
+        }));
+
+        using var composite = Compose(original, matte, backdrop, settings);
+        using var ms = new MemoryStream();
+        await composite.SaveAsJpegAsync(ms, ct);
+        return ms.ToArray();
+    }
 }

@@ -147,6 +147,34 @@ public class CompositingServiceTests
     }
 
     [Fact]
+    public async Task PreviewAsync_Returns_Downscaled_Jpeg()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "pb_prev_" + Guid.NewGuid().ToString("N"));
+        var images = Path.Combine(root, "images"); var thumbs = Path.Combine(root, "thumbs");
+        var display = Path.Combine(root, "display"); var mattes = Path.Combine(root, "matte");
+        var data = Path.Combine(root, "data"); var backgrounds = Path.Combine(root, "bg");
+        foreach (var d in new[] { images, thumbs, display, mattes, data, backgrounds }) Directory.CreateDirectory(d);
+        try
+        {
+            var baseFile = "20260608_120000.jpg";
+            using (var orig = new Image<Rgb24>(200, 200, new Rgb24(255, 0, 0))) orig.SaveAsJpeg(Path.Combine(images, baseFile));
+            using (var bg = new Image<Rgb24>(200, 200, new Rgb24(0, 0, 255))) bg.SaveAsJpeg(Path.Combine(backgrounds, "blue.jpg"));
+            var photo = Options.Create(new PhotoboothOptions { ImagesDirectory = images, ThumbsDirectory = thumbs, DisplaysDirectory = display, MattesDirectory = mattes, DataDirectory = data, BackgroundsDirectory = backgrounds });
+            var imageService = new ImageService(photo, new MatteQueue(), NullLogger<ImageService>.Instance);
+            var svc = new CompositingService(new StubMatteService(mattes), new BackgroundCatalog(photo, NullLogger<BackgroundCatalog>.Instance), new BackgroundSelectionStore(photo), imageService, photo, NullLogger<CompositingService>.Instance);
+
+            var bytes = await svc.PreviewAsync(baseFile, "blue.jpg", new HarmonizationSettings { Enabled = false }, maxWidth: 100);
+
+            Assert.NotEmpty(bytes);
+            using var preview = Image.Load<Rgb24>(bytes);
+            Assert.True(preview.Width <= 100, $"width {preview.Width}");
+            // No file written for preview.
+            Assert.False(File.Exists(Path.Combine(images, ImageVariants.CompositeFileName(baseFile))));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public async Task RemoveAsync_Deletes_Composite_And_Sidecar()
     {
         var root = Path.Combine(Path.GetTempPath(), "pb_comp_" + Guid.NewGuid().ToString("N"));
