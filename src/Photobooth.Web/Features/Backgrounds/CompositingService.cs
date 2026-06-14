@@ -68,7 +68,7 @@ public sealed class CompositingService : ICompositingService
         await _imageService.GenerateThumbnailAsync(compositePath, _options.ThumbnailWidth, ct);
         await _imageService.GenerateDisplayImageAsync(compositePath, _options.DisplayWidth, ct);
 
-        _store.Save(baseFileName, backgroundId);
+        _store.Save(baseFileName, backgroundId, settings);
         _logger.LogInformation("Applied background {Bg} to {File}", backgroundId, baseFileName);
     }
 
