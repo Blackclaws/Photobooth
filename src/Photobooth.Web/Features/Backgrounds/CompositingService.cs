@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using Photobooth.Shared;
 using Photobooth.Web.Configuration;
 using Photobooth.Web.Infrastructure.Images;
 using Photobooth.Web.Infrastructure.Matting;
@@ -33,7 +34,7 @@ public sealed class CompositingService : ICompositingService
         _logger = logger;
     }
 
-    public async Task ApplyAsync(string baseFileName, string backgroundId, CancellationToken ct = default)
+    public async Task ApplyAsync(string baseFileName, string backgroundId, HarmonizationSettings settings, CancellationToken ct = default)
     {
         var backdropPath = _catalog.ResolveFullPath(backgroundId)
             ?? throw new FileNotFoundException($"Background not found: {backgroundId}");
@@ -57,20 +58,7 @@ public sealed class CompositingService : ICompositingService
             Sampler = KnownResamplers.Bicubic,
         }));
 
-        using var composite = new Image<Rgb24>(w, h);
-        for (int y = 0; y < h; y++)
-        {
-            for (int x = 0; x < w; x++)
-            {
-                float a = matte[x, y].PackedValue / 255f;
-                var fg = original[x, y];
-                var bg = backdrop[x, y];
-                composite[x, y] = new Rgb24(
-                    (byte)(fg.R * a + bg.R * (1 - a)),
-                    (byte)(fg.G * a + bg.G * (1 - a)),
-                    (byte)(fg.B * a + bg.B * (1 - a)));
-            }
-        }
+        using var composite = Compose(original, matte, backdrop, settings);
 
         var compositeName = ImageVariants.CompositeFileName(baseFileName);
         var compositePath = Path.Combine(_options.ImagesDirectory, compositeName);
@@ -96,4 +84,49 @@ public sealed class CompositingService : ICompositingService
         _logger.LogInformation("Removed background from {File}", baseFileName);
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// Size-agnostic composite: optional Reinhard color match on the foreground, alpha blend,
+    /// optional light wrap. With <see cref="HarmonizationSettings.Enabled"/> false this is a
+    /// plain alpha blend identical to the legacy path.
+    /// </summary>
+    internal static Image<Rgb24> Compose(Image<Rgb24> fg, Image<L8> matte, Image<Rgb24> bg, HarmonizationSettings h)
+    {
+        int w = fg.Width, hgt = fg.Height;
+
+        // Foreground buffer we may color-correct in place.
+        var corrected = fg.Clone();
+        try
+        {
+            if (h.Enabled && h.ColorMatch && h.ColorMatchStrength > 0)
+                ApplyColorMatch(corrected, matte, bg, h.ColorMatchStrength);
+
+            var composite = new Image<Rgb24>(w, hgt);
+            for (int y = 0; y < hgt; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float a = matte[x, y].PackedValue / 255f;
+                    var f = corrected[x, y];
+                    var b = bg[x, y];
+                    composite[x, y] = new Rgb24(
+                        (byte)(f.R * a + b.R * (1 - a)),
+                        (byte)(f.G * a + b.G * (1 - a)),
+                        (byte)(f.B * a + b.B * (1 - a)));
+                }
+
+            if (h.Enabled && h.LightWrap && h.LightWrapStrength > 0)
+                ApplyLightWrap(composite, matte, bg, h.LightWrapStrength);
+
+            return composite;
+        }
+        finally { corrected.Dispose(); }
+    }
+
+    // Implemented in Task 5.
+    private static void ApplyColorMatch(Image<Rgb24> fg, Image<L8> matte, Image<Rgb24> bg, double strength) { }
+    // Implemented in Task 5.
+    private static void ApplyLightWrap(Image<Rgb24> composite, Image<L8> matte, Image<Rgb24> bg, double strength) { }
+
+    public Task<byte[]> PreviewAsync(string baseFileName, string backgroundId, HarmonizationSettings settings, int maxWidth, CancellationToken ct = default)
+        => throw new NotImplementedException();
 }

@@ -42,7 +42,8 @@ public static class BackgroundEndpoints
         {
             var sanitized = Path.GetFileName(fileName);
             if (sanitized != fileName || ImageVariants.IsComposite(fileName)) return Results.BadRequest("Invalid filename");
-            await compositing.ApplyAsync(fileName, req.BackgroundId);
+            var settings = req.Harmonization ?? opts.Value.Harmonization.ToSettings();
+            await compositing.ApplyAsync(fileName, req.BackgroundId, settings);
             return Results.Ok(BuildInfo(fileName, opts.Value, store));
         }).AllowAnonymous();
 

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Photobooth.Shared;
 using Photobooth.Web.Configuration;
 using Photobooth.Web.Features.Backgrounds;
 using Photobooth.Web.Infrastructure.Images;
@@ -59,7 +60,7 @@ public class CompositingServiceTests
             var store = new BackgroundSelectionStore(photo);
             var svc = new CompositingService(new StubMatteService(mattes), catalog, store, imageService, photo, NullLogger<CompositingService>.Instance);
 
-            await svc.ApplyAsync(baseFile, "blue.jpg");
+            await svc.ApplyAsync(baseFile, "blue.jpg", new HarmonizationSettings { Enabled = false });
 
             var compositePath = Path.Combine(images, ImageVariants.CompositeFileName(baseFile));
             Assert.True(File.Exists(compositePath));
@@ -90,7 +91,7 @@ public class CompositingServiceTests
             var imageService = new ImageService(photo, new MatteQueue(), NullLogger<ImageService>.Instance);
             var store = new BackgroundSelectionStore(photo);
             var svc = new CompositingService(new StubMatteService(mattes), new BackgroundCatalog(photo, NullLogger<BackgroundCatalog>.Instance), store, imageService, photo, NullLogger<CompositingService>.Instance);
-            await svc.ApplyAsync(baseFile, "blue.jpg");
+            await svc.ApplyAsync(baseFile, "blue.jpg", new HarmonizationSettings { Enabled = false });
 
             await svc.RemoveAsync(baseFile);
 
