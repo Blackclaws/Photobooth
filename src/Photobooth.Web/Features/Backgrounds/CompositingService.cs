@@ -122,10 +122,98 @@ public sealed class CompositingService : ICompositingService
         finally { corrected.Dispose(); }
     }
 
-    // Implemented in Task 5.
-    private static void ApplyColorMatch(Image<Rgb24> fg, Image<L8> matte, Image<Rgb24> bg, double strength) { }
-    // Implemented in Task 5.
-    private static void ApplyLightWrap(Image<Rgb24> composite, Image<L8> matte, Image<Rgb24> bg, double strength) { }
+    private static void ApplyColorMatch(Image<Rgb24> fg, Image<L8> matte, Image<Rgb24> bg, double strength)
+    {
+        int w = fg.Width, h = fg.Height;
+
+        // Foreground stats over subject pixels (alpha > 0.5), background stats over all pixels.
+        var fgStat = new RunningStat();
+        var bgStat = new RunningStat();
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                var (bl, ba, bb) = LabColor.RgbToLab(bg[x, y]);
+                bgStat.Add(bl, ba, bb);
+                if (matte[x, y].PackedValue > 127)
+                {
+                    var (fl, fa, fb) = LabColor.RgbToLab(fg[x, y]);
+                    fgStat.Add(fl, fa, fb);
+                }
+            }
+
+        if (fgStat.Count == 0 || bgStat.Count == 0) return;
+
+        var (fMeanL, fMeanA, fMeanB) = fgStat.Mean();
+        var (fStdL, fStdA, fStdB) = fgStat.Std();
+        var (bMeanL, bMeanA, bMeanB) = bgStat.Mean();
+        var (bStdL, bStdA, bStdB) = bgStat.Std();
+
+        double sL = fStdL > 1e-4 ? bStdL / fStdL : 1.0;
+        double sA = fStdA > 1e-4 ? bStdA / fStdA : 1.0;
+        double sB = fStdB > 1e-4 ? bStdB / fStdB : 1.0;
+
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                if (matte[x, y].PackedValue == 0) continue; // skip pure background pixels
+                var (l, a, b) = LabColor.RgbToLab(fg[x, y]);
+                double tL = (l - fMeanL) * sL + bMeanL;
+                double tA = (a - fMeanA) * sA + bMeanA;
+                double tB = (b - fMeanB) * sB + bMeanB;
+                // Lerp toward the transferred color by strength.
+                double oL = l + (tL - l) * strength;
+                double oA = a + (tA - a) * strength;
+                double oB = b + (tB - b) * strength;
+                fg[x, y] = LabColor.LabToRgb(oL, oA, oB);
+            }
+    }
+
+    private static void ApplyLightWrap(Image<Rgb24> composite, Image<L8> matte, Image<Rgb24> bg, double strength)
+    {
+        int w = composite.Width, h = composite.Height;
+
+        // Blurred copy of the backdrop provides the wrap color.
+        using var blurred = bg.Clone();
+        float radius = Math.Max(2f, Math.Min(w, h) / 100f);
+        blurred.Mutate(c => c.GaussianBlur(radius));
+
+        for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                float a = matte[x, y].PackedValue / 255f;
+                if (a <= 0.05f || a >= 0.95f) continue; // edge band only
+                // Peak at mid-band; 4*a*(1-a) peaks at a=0.5.
+                float f = (float)(4.0 * a * (1.0 - a) * strength);
+                var c = composite[x, y];
+                var bWrap = blurred[x, y];
+                composite[x, y] = new Rgb24(
+                    (byte)Math.Min(255, c.R + bWrap.R * f),
+                    (byte)Math.Min(255, c.G + bWrap.G * f),
+                    (byte)Math.Min(255, c.B + bWrap.B * f));
+            }
+    }
+
+    private struct RunningStat
+    {
+        private double _sumL, _sumA, _sumB, _sqL, _sqA, _sqB;
+        public int Count { get; private set; }
+
+        public void Add(double l, double a, double b)
+        {
+            _sumL += l; _sumA += a; _sumB += b;
+            _sqL += l * l; _sqA += a * a; _sqB += b * b;
+            Count++;
+        }
+        public (double, double, double) Mean() => (_sumL / Count, _sumA / Count, _sumB / Count);
+        public (double, double, double) Std()
+        {
+            double n = Count;
+            double vL = Math.Max(0, _sqL / n - (_sumL / n) * (_sumL / n));
+            double vA = Math.Max(0, _sqA / n - (_sumA / n) * (_sumA / n));
+            double vB = Math.Max(0, _sqB / n - (_sumB / n) * (_sumB / n));
+            return (Math.Sqrt(vL), Math.Sqrt(vA), Math.Sqrt(vB));
+        }
+    }
 
     public Task<byte[]> PreviewAsync(string baseFileName, string backgroundId, HarmonizationSettings settings, int maxWidth, CancellationToken ct = default)
         => throw new NotImplementedException();

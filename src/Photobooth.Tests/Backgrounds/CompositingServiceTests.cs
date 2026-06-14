@@ -74,6 +74,78 @@ public class CompositingServiceTests
         finally { Directory.Delete(root, true); }
     }
 
+    private static (Image<Rgb24> fg, Image<L8> matte, Image<Rgb24> bg) MakeScene(Rgb24 fgColor, Rgb24 bgColor)
+    {
+        var fg = new Image<Rgb24>(Size, Size, fgColor);
+        var bg = new Image<Rgb24>(Size, Size, bgColor);
+        var matte = new Image<L8>(Size, Size);
+        // Opaque subject on the left, transparent on the right, with a soft gradient
+        // band in the middle (x in [10,22)) so light wrap has edge pixels to act on.
+        for (int y = 0; y < Size; y++)
+            for (int x = 0; x < Size; x++)
+            {
+                byte a = x < 10 ? (byte)255 : x >= 22 ? (byte)0 : (byte)(255 * (22 - x) / 12);
+                matte[x, y] = new L8(a);
+            }
+        return (fg, matte, bg);
+    }
+
+    [Fact]
+    public void Compose_ColorMatch_ShiftsSubjectTowardBackdrop()
+    {
+        var (fg, matte, bg) = MakeScene(new Rgb24(255, 0, 0), new Rgb24(0, 0, 255));
+        try
+        {
+            using var plain = CompositingService.Compose(fg, matte, bg, new HarmonizationSettings { Enabled = false });
+            using var matched = CompositingService.Compose(fg, matte, bg,
+                new HarmonizationSettings { Enabled = true, ColorMatch = true, ColorMatchStrength = 1.0, LightWrap = false });
+            // Sample interior subject pixel (left), away from edges.
+            var p0 = plain[4, 16];
+            var p1 = matched[4, 16];
+            // Subject pulled toward blue backdrop: blue up, red down.
+            Assert.True(p1.B > p0.B, $"blue {p1.B} should exceed {p0.B}");
+            Assert.True(p1.R < p0.R, $"red {p1.R} should drop below {p0.R}");
+        }
+        finally { fg.Dispose(); matte.Dispose(); bg.Dispose(); }
+    }
+
+    [Fact]
+    public void Compose_ColorMatch_ZeroStrength_EqualsPlainBlend()
+    {
+        var (fg, matte, bg) = MakeScene(new Rgb24(255, 0, 0), new Rgb24(0, 0, 255));
+        try
+        {
+            using var plain = CompositingService.Compose(fg, matte, bg, new HarmonizationSettings { Enabled = false });
+            using var zero = CompositingService.Compose(fg, matte, bg,
+                new HarmonizationSettings { Enabled = true, ColorMatch = true, ColorMatchStrength = 0.0, LightWrap = false });
+            Assert.Equal(plain[4, 16], zero[4, 16]);
+            Assert.Equal(plain[27, 16], zero[27, 16]);
+        }
+        finally { fg.Dispose(); matte.Dispose(); bg.Dispose(); }
+    }
+
+    [Fact]
+    public void Compose_LightWrap_TouchesEdgeBandOnly()
+    {
+        var (fg, matte, bg) = MakeScene(new Rgb24(255, 0, 0), new Rgb24(0, 0, 255));
+        try
+        {
+            using var plain = CompositingService.Compose(fg, matte, bg, new HarmonizationSettings { Enabled = false });
+            using var wrapped = CompositingService.Compose(fg, matte, bg,
+                new HarmonizationSettings { Enabled = true, LightWrap = true, LightWrapStrength = 1.0, ColorMatch = false });
+            // Fully-opaque interior (far left) unchanged.
+            Assert.Equal(plain[2, 16], wrapped[2, 16]);
+            // Fully-transparent exterior (far right) unchanged.
+            Assert.Equal(plain[30, 16], wrapped[30, 16]);
+            // Edge band (around x = Size/2) changed.
+            bool edgeChanged = false;
+            for (int x = Size / 2 - 2; x <= Size / 2 + 1; x++)
+                if (!plain[x, 16].Equals(wrapped[x, 16])) edgeChanged = true;
+            Assert.True(edgeChanged, "expected light wrap to alter the edge band");
+        }
+        finally { fg.Dispose(); matte.Dispose(); bg.Dispose(); }
+    }
+
     [Fact]
     public async Task RemoveAsync_Deletes_Composite_And_Sidecar()
     {
