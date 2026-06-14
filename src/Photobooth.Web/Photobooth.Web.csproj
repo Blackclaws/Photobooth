@@ -19,4 +19,8 @@
     <ProjectReference Include="..\Photobooth.Client\Photobooth.Client.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Photobooth.Tests" />
+  </ItemGroup>
+
 </Project>
