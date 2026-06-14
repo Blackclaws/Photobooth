@@ -124,14 +124,29 @@ public sealed class PhotoboothApiClient
         catch { return new List<BackgroundInfo>(); }
     }
 
-    public async Task<ImageInfo?> ApplyBackgroundAsync(string fileName, string backgroundId)
+    public async Task<ImageInfo?> ApplyBackgroundAsync(string fileName, string backgroundId, HarmonizationSettings settings)
     {
         try
         {
             var resp = await _http.PostAsJsonAsync(
                 $"api/images/{Uri.EscapeDataString(fileName)}/background",
-                new ApplyBackgroundRequest { BackgroundId = backgroundId });
+                new ApplyBackgroundRequest { BackgroundId = backgroundId, Harmonization = settings });
             return resp.IsSuccessStatusCode ? await resp.Content.ReadFromJsonAsync<ImageInfo>() : null;
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Returns a data URL for the preview image, or null on failure.</summary>
+    public async Task<string?> PreviewBackgroundAsync(string fileName, string backgroundId, HarmonizationSettings settings)
+    {
+        try
+        {
+            var resp = await _http.PostAsJsonAsync(
+                $"api/images/{Uri.EscapeDataString(fileName)}/background/preview",
+                new ApplyBackgroundRequest { BackgroundId = backgroundId, Harmonization = settings });
+            if (!resp.IsSuccessStatusCode) return null;
+            var bytes = await resp.Content.ReadAsByteArrayAsync();
+            return $"data:image/jpeg;base64,{Convert.ToBase64String(bytes)}";
         }
         catch { return null; }
     }
