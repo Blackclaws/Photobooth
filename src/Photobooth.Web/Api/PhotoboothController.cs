@@ -142,7 +142,8 @@ public class PhotoboothController : ControllerBase
                 ThumbnailUrl = $"/api/thumbs/{effective}",
                 DisplayUrl = $"/api/display/{effective}",
                 HasBackground = hasBg,
-                AppliedBackgroundId = hasBg ? _selectionStore.Read(img.FileName) : null
+                AppliedBackgroundId = hasBg ? _selectionStore.Read(img.FileName) : null,
+                Harmonization = hasBg ? _selectionStore.ReadSettings(img.FileName) : null
             };
         }).ToList();
 

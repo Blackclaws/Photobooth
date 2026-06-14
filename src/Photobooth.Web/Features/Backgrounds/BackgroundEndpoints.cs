@@ -47,6 +47,17 @@ public static class BackgroundEndpoints
             return Results.Ok(BuildInfo(fileName, opts.Value, store));
         }).AllowAnonymous();
 
+        app.MapPost("/api/images/{fileName}/background/preview",
+            async (string fileName, ApplyBackgroundRequest req, ICompositingService compositing,
+                   IOptions<PhotoboothOptions> opts) =>
+        {
+            var sanitized = Path.GetFileName(fileName);
+            if (sanitized != fileName || ImageVariants.IsComposite(fileName)) return Results.BadRequest("Invalid filename");
+            var settings = req.Harmonization ?? opts.Value.Harmonization.ToSettings();
+            var bytes = await compositing.PreviewAsync(fileName, req.BackgroundId, settings, maxWidth: 720);
+            return Results.File(bytes, "image/jpeg");
+        }).AllowAnonymous();
+
         app.MapDelete("/api/images/{fileName}/background",
             async (string fileName, ICompositingService compositing, IOptions<PhotoboothOptions> opts, IBackgroundSelectionStore store) =>
         {
@@ -77,6 +88,7 @@ public static class BackgroundEndpoints
             DisplayUrl = $"/api/display/{effective}",
             HasBackground = hasBg,
             AppliedBackgroundId = hasBg ? store.Read(baseFile) : null,
+            Harmonization = hasBg ? store.ReadSettings(baseFile) : null,
         };
     }
 
