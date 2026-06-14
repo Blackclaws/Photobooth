@@ -1,7 +1,7 @@
 @inject IJSRuntime JS
 @inject IDialogService DialogService
 
-<MudOverlay Visible="_visible" DarkBackground="true" ZIndex="10000">
+<MudOverlay Visible="_visible" DarkBackground="true" ZIndex="1350">
     <div class="lightbox-container" @onclick="Close">
         <div class="lightbox-content" @onclick:stopPropagation="true">
             @if (_currentIndex >= 0 && _currentIndex < Images.Count)
